@@ -1,0 +1,46 @@
+# Windows・Mac・Linux 用のアプリ(かんたん起動版)を自動で作る。
+# GitHub の「Actions」タブ → build-app → Run workflow で動かすと、出来上がった zip を「Artifacts」から受け取れます。
+name: build-app
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: 必要なものを入れる
+        run: |
+          python -m pip install --upgrade pip
+          pip install . pyinstaller brainflow pyserial
+      - name: テスト
+        run: |
+          pip install pytest
+          python -m pytest -q tests/test_launcher.py tests/test_hardware.py
+      - name: アプリを作る
+        working-directory: app
+        run: pyinstaller --noconfirm brainpuppet.spec
+      - name: 作ったアプリが起動するか確かめる(5 秒で終わる)
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then BIN=app/dist/brainpuppet.app/Contents/MacOS/brainpuppet; else BIN=app/dist/brainpuppet/brainpuppet; fi
+          "$BIN" start --no-browser --duration 5
+      - name: zip にまとめる
+        shell: bash
+        run: |
+          cd app/dist
+          if [ "$RUNNER_OS" = "Windows" ]; then 7z a ../../brainpuppet-${{ runner.os }}.zip brainpuppet; 
+          elif [ "$RUNNER_OS" = "macOS" ]; then ditto -c -k --keepParent brainpuppet.app ../../brainpuppet-macOS.zip;
+          else zip -qr ../../brainpuppet-Linux.zip brainpuppet; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brainpuppet-${{ runner.os }}
+          path: brainpuppet-*.zip

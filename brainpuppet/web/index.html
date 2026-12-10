@@ -1,0 +1,95 @@
+<!doctype html>
+<!-- Copyright 2026 大川. SPDX-License-Identifier: Apache-2.0 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>brainpuppet</title>
+<link rel="stylesheet" href="css/bp.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/build/three.module.js",
+  "three/addons/": "./vendor/three/examples/jsm/"
+} }
+</script>
+<style>
+  .title { position: fixed; left: 16px; top: 12px; z-index: 10; }
+  .title b { font-size: 17px; } .title div { color: var(--muted); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="title"><b>brainpuppet 開発画面</b><div>configs/playground.json を書き換えると、すぐ動きが変わります</div><div>© 2026 大川</div></div>
+<div class="big-meters">
+  <div class="big"><div class="lbl"><span>集中度</span><span id="fv">0.50</span></div><div class="bar"><div id="fb" style="background:var(--focus)"></div></div></div>
+  <div class="big"><div class="lbl"><span>リラックス</span><span id="rv">0.50</span></div><div class="bar"><div id="rb" style="background:var(--relax)"></div></div></div>
+</div>
+<script type="module">
+import { BrainLink } from './js/link.js';
+import { DebugPanel } from './js/debug.js';
+import { createStage } from './js/stage.js';
+import { Avatar } from './js/avatar.js';
+import { Bindings } from './js/bindings.js';
+import { Keyboard } from './js/keyboard.js';
+import { addMotion, loadMotions } from './js/motions.js';
+
+const params = new URLSearchParams(location.search);
+const link = new BrainLink();
+const panel = new DebugPanel(link);
+// 配信用(?obs=1): 背景を緑一色にして、画面の文字やパネルを隠す。OBS のクロマキーで背景を抜く
+const obs = params.has('obs');
+const stage = createStage(obs ? { background: 0x00ff00, floor: false } : {});
+if (obs) {
+  document.querySelector('.title').style.display = 'none';
+  document.querySelector('.big-meters').style.display = params.get('meters') === '1' ? '' : 'none';
+  for (const el of document.querySelectorAll('.bp-debug')) el.style.display = 'none';
+}
+const avatar = await Avatar.load(stage.scene, params.get('model') || 'models/body.glb');
+stage.castShadows(avatar.root);
+avatar.play('stance');
+
+const bind = new Bindings({ link, avatar, effects: stage.effects });
+const config = params.get('config') || 'configs/playground.json';
+await bind.loadUrl(config);
+bind.watch(config);                  // ファイルを書き換えたら自動で読み込み直す
+// 設定ファイルの "motions" に書いたモーション(Mixamo の .fbx など)を読み込む
+const useMotions = async () => {
+  const r = await loadMotions(bind.config?.motions);
+  for (const e of r.errors) panel.logEvent({ name: `モーション「${e.name}」: ${e.message}`, source: 'system' });
+  panel.refreshClips?.();
+};
+await useMotions();
+bind.onFire(info => { if (info.type === 'reload') useMotions(); });
+// 画面にドラッグしたモーションを試す
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', async e => {
+  e.preventDefault();
+  for (const f of e.dataTransfer.files) {
+    const name = f.name.replace(/\.[^.]+$/, '').replace(/\s+/g, '_');
+    try {
+      const info = await addMotion(name, { url: URL.createObjectURL(f), kind: f.name });
+      panel.refreshClips(); avatar.play(name);
+      panel.logEvent({ name: `モーション「${name}」を追加(${info.duration.toFixed(1)} 秒)`, source: 'system' });
+    } catch (err) { panel.logEvent({ name: `読み込めませんでした: ${err.message}`, source: 'system' }); }
+  }
+});
+
+// JS でも書けます(この 1 行は見本)
+bind.on('blink').times(3, 1.5).name('まばたき 3 回 → 手を振る(JS)').do({ play: 'wave' }, { expression: 'joy', duration: 2 });
+
+const keys = new Keyboard(link);    // F/J=拳 Space=食いしばり ←→=傾き B=まばたき E=目を閉じる Q=集中 W=リラックス
+keys.attach(panel);
+panel.attachBindings(bind);
+panel.attachAvatar(avatar);
+stage.onFrame(dt => { bind.update(dt); avatar.update(dt); });
+
+link.on('state', m => {
+  const { focus, relax } = link.values;
+  document.getElementById('fb').style.width = focus * 100 + '%';
+  document.getElementById('rb').style.width = relax * 100 + '%';
+  document.getElementById('fv').textContent = focus.toFixed(2);
+  document.getElementById('rv').textContent = relax.toFixed(2);
+});
+Object.assign(window, { link, avatar, bind, stage, keys });
+</script>
+</body>
+</html>

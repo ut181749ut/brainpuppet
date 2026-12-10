@@ -1,0 +1,31 @@
+{
+  "about": "VRChat を脳波と筋電で動かす(かんたん起動版の「VRChat」、または brainpuppet robot --rules この設定)。VRChat の設定で OSC をオンにしてください。docs/vrchat.md",
+  "outputs": {"vrc": {"type": "vrchat", "host": "127.0.0.1", "port": 9000}},
+  "safety": {"watchdog": 1.0, "heartbeat": null, "max_speed": null},
+  "rules": [
+    {"name": "左の拳を握る → ジャンプ", "optional": true, "when": {"cue": "fist_left"},
+     "do": [{"vrchat": "vrc", "input": "Jump", "pulse": 0.15}]},
+    {"name": "まばたき 2 回 → ジャンプ", "optional": true, "when": {"cue": "blink", "count": 2, "within": 1.0},
+     "do": [{"vrchat": "vrc", "input": "Jump", "pulse": 0.15}]},
+    {"name": "食いしばっている間 → 前に歩く", "optional": true, "while": {"cue": "clench"},
+     "start": [{"vrchat": "vrc", "input": "MoveForward", "value": 1}],
+     "end": [{"vrchat": "vrc", "input": "MoveForward", "value": 0}]},
+    {"name": "右の拳を握っている間 → 前に歩く", "optional": true, "while": {"cue": "fist_right"},
+     "start": [{"vrchat": "vrc", "input": "MoveForward", "value": 1}],
+     "end": [{"vrchat": "vrc", "input": "MoveForward", "value": 0}]},
+    {"name": "頭を左に傾ける → 左を向く", "optional": true, "when": {"cue": "tilt_left"},
+     "do": [{"vrchat": "vrc", "input": "LookLeft", "pulse": 0.25}]},
+    {"name": "頭を右に傾ける → 右を向く", "optional": true, "when": {"cue": "tilt_right"},
+     "do": [{"vrchat": "vrc", "input": "LookRight", "pulse": 0.25}]},
+    {"name": "まばたき 3 回 → チャットに集中度", "optional": true, "when": {"cue": "blink", "count": 3, "within": 1.5},
+     "do": [{"vrchat": "vrc", "chat": "brainpuppet: 集中度 {focus} / リラックス {relax}"}]},
+
+    {"name": "集中度 → アバターの BP_Focus", "optional": true, "map": {"value": "focus", "to": "vrchat:vrc:param:BP_Focus"}},
+    {"name": "リラックス度 → アバターの BP_Relax", "optional": true, "map": {"value": "relax", "to": "vrchat:vrc:param:BP_Relax"}},
+    {"name": "左の拳の強さ → アバターの BP_FistL", "optional": true, "map": {"value": "fist_left", "to": "vrchat:vrc:param:BP_FistL"}},
+    {"name": "右の拳の強さ → アバターの BP_FistR", "optional": true, "map": {"value": "fist_right", "to": "vrchat:vrc:param:BP_FistR"}},
+    {"name": "食いしばり → アバターの BP_Clench(オンオフ)", "optional": true, "while": {"cue": "clench"},
+     "start": [{"vrchat": "vrc", "param": "BP_Clench", "value": true}],
+     "end": [{"vrchat": "vrc", "param": "BP_Clench", "value": false}]}
+  ]
+}

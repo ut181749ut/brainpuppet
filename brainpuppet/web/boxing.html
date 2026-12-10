@@ -1,0 +1,139 @@
+<!doctype html>
+<!-- Copyright 2026 大川. SPDX-License-Identifier: Apache-2.0 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>brainpuppet ボクシング</title>
+<link rel="stylesheet" href="css/bp.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/build/three.module.js",
+  "three/addons/": "./vendor/three/examples/jsm/"
+} }
+</script>
+<style>
+  .hud { position: fixed; z-index: 10; pointer-events: none; }
+  .top { top: 60px; left: 50%; transform: translateX(-50%); width: min(880px, calc(100% - 340px)); display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: center; }
+  .hp .name { font-weight: 800; font-size: 14px; margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .hp .track { height: 18px; background: #1a1f27; border: 2px solid #3a4352; border-radius: 4px; overflow: hidden; }
+  .hp .fill { height: 100%; transition: width .2s; }
+  #hp-p { background: linear-gradient(90deg, #3aa0ff, #79d0ff); }
+  #hp-e { background: linear-gradient(90deg, #ff7a7a, #ff3b3b); margin-left: auto; }
+  .hp.e .track { display: flex; justify-content: flex-end; }
+  #timer { font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; min-width: 64px; text-align: center; }
+  .bottom { left: 16px; right: 16px; bottom: 16px; display: grid; grid-template-columns: minmax(220px, 1fr) minmax(280px, 1.4fr) minmax(200px, 1fr); gap: 18px; align-items: end; }
+  .meter .lbl { display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; margin-bottom: 6px; }
+  .meter .lbl .big-num { font-size: 30px; font-variant-numeric: tabular-nums; }
+  .meter .track { height: 26px; background: #161b22; border: 2px solid #343d4a; border-radius: 14px; overflow: hidden; }
+  .meter .fill { height: 100%; border-radius: 12px; transition: width .1s linear; }
+  #focus { background: linear-gradient(90deg, #ff9d2e, #ffd34d); }
+  #special { background: linear-gradient(90deg, #a54dff, #ff4dd8, #ffd34d); }
+  #special-box .track { height: 34px; }
+  #special-box.charging .track { box-shadow: 0 0 18px #ff4dd8aa; border-color: #ff4dd8; }
+  #special-box.full .track { animation: pulse .5s infinite alternate; }
+  @keyframes pulse { from { box-shadow: 0 0 10px #ffd34d; } to { box-shadow: 0 0 34px #ffd34d; } }
+  .small .track { height: 12px; }
+  #stamina { background: #6be0a8; }
+  .side { display: grid; gap: 8px; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 10px; background: #1b222c; border: 1px solid #343d4a; font-size: 12.5px; font-weight: 700; }
+  #guard.on { background: #2c77a0; border-color: #5cc8ff; }
+  .note { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .overlay { position: fixed; inset: 0; display: none; place-items: center; background: rgba(6, 8, 12, .78); z-index: 25; text-align: center; padding: 16px; }
+  .overlay.show { display: grid; }
+  .overlay h1 { font-size: clamp(30px, 6vw, 60px); margin: 0 0 10px; }
+  .overlay .sub { color: var(--muted); margin-bottom: 18px; line-height: 1.7; }
+  .howto { display: grid; grid-template-columns: auto auto auto; gap: 6px 16px; text-align: left; margin: 0 auto 20px; font-size: 14px; }
+  .howto b { color: #ffd34d; }
+  .overlay button { font-size: 17px; padding: 10px 28px; margin: 0 6px; }
+  #src { position: fixed; left: 16px; top: 12px; z-index: 11; color: var(--muted); font-size: 12px; }
+  #devwarn { margin: -4px auto 14px; max-width: 640px; text-align: left; font-size: 13px; line-height: 1.6; color: #ffd27a;
+             background: rgba(60, 40, 0, .45); border: 1px solid rgba(255, 190, 80, .45); border-radius: 8px; padding: 8px 12px; }
+  @media (max-width: 760px) {
+    .top { width: calc(100% - 24px); } .bottom { grid-template-columns: 1fr; gap: 8px; }
+    .howto { grid-template-columns: auto auto; } .howto .k { display: none; }
+  }
+  .hp .track { position: relative; }
+  .hp .fill { position: absolute; top: 0; bottom: 0; left: 0; }
+  .hp.e .fill { left: auto; right: 0; }
+  .hp .fill.trail { background: #fff3 !important; transition: none; }
+  #announce { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%) scale(.6); z-index: 15; pointer-events: none; opacity: 0;
+    font: 900 clamp(48px, 11vw, 130px)/1 system-ui, "Hiragino Sans", sans-serif; letter-spacing: .02em; white-space: nowrap;
+    color: #fff; -webkit-text-stroke: 3px #0008; text-shadow: 0 6px 30px #000a; }
+  #announce.show { animation: ann .9s cubic-bezier(.2,1.4,.4,1) forwards; }
+  #announce.fight { color: #ffd34d; } #announce.ko { color: #ff4d4d; font-size: clamp(70px, 16vw, 190px); animation-duration: 2.2s; }
+  #announce.counter { color: #ff9a3c; font-size: clamp(36px, 7vw, 80px); } #announce.just { color: #b98bff; font-size: clamp(36px, 7vw, 80px); }
+  #announce.special { color: #ffd34d; font-size: clamp(36px, 8vw, 96px); }
+  @keyframes ann { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.8); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+                   80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(.96); } }
+  #combo { position: fixed; right: max(24px, env(safe-area-inset-right, 0px)); top: 42%; z-index: 14; pointer-events: none; opacity: 0;
+    font: 800 22px system-ui, sans-serif; color: #ffe27a; text-shadow: 0 3px 12px #000; text-align: right; }
+  #combo b { font-size: 64px; display: block; line-height: 1; }
+  #combo.show { animation: combo 1.3s ease-out forwards; }
+  @keyframes combo { 0% { opacity: 0; transform: scale(1.4); } 10% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
+  #mute { position: fixed; left: 16px; top: 34px; z-index: 11; font-size: 12px; padding: 3px 8px; }
+  .touch { position: fixed; z-index: 12; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(150px + env(safe-area-inset-bottom, 0px)); display: none; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .touch button { font-size: 15px; padding: 12px 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  @media (pointer: coarse) { .touch { display: flex; } }
+  @media (pointer: coarse) and (max-width: 760px) { .touch { bottom: calc(230px + env(safe-area-inset-bottom, 0px)); } }
+  @media (prefers-reduced-motion: reduce) { #announce.show, #combo.show { animation-duration: .01s; opacity: 1; } }
+  .motions { margin: 18px auto 0; max-width: 560px; text-align: left; }
+  .motions summary { cursor: pointer; color: var(--accent); font-weight: 700; text-align: center; }
+  .motions .note { font-size: 12.5px; color: var(--muted); margin: 8px 0; line-height: 1.6; }
+  .slot { display: grid; grid-template-columns: 7em 1fr; gap: 2px 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
+  .slot .st { color: var(--muted); font-size: 12px; }
+  .slot input { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+  .overlay { overflow: auto; }
+</style>
+</head>
+<body>
+<div id="src"></div>
+<button id="mute">🔊 音あり</button>
+<div id="announce"></div>
+<div id="combo"></div>
+<div class="touch" id="touch">
+  <button data-k="KeyF">左パンチ</button><button data-k="KeyJ">右パンチ</button>
+  <button data-k="ArrowLeft">← よける</button><button data-k="ArrowRight">よける →</button>
+  <button data-k="Space">ガード</button><button data-k="KeyQ">集中</button><button data-k="KeyW">リラックス</button>
+</div>
+<div id="warn" style="position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;box-shadow:inset 0 0 90px 30px rgba(255,40,40,.75)"></div>
+<div class="hud top">
+  <div class="hp"><div class="name"><span>あなた</span></div><div class="track"><div class="fill trail" id="hp-p2" style="width:100%"></div><div class="fill" id="hp-p" style="width:100%"></div></div></div>
+  <div id="timer">90</div>
+  <div class="hp e"><div class="name"><span></span><span>相手</span></div><div class="track"><div class="fill trail" id="hp-e2" style="width:100%"></div><div class="fill" id="hp-e" style="width:100%"></div></div></div>
+</div>
+<div class="hud bottom">
+  <div class="meter"><div class="lbl"><span>集中度 <span class="note">= パンチの威力</span></span><span class="big-num" id="focus-v">0.50</span></div>
+    <div class="track"><div class="fill" id="focus"></div></div></div>
+  <div class="meter" id="special-box"><div class="lbl"><span>必殺技ゲージ <span class="note">集中度 0.7 以上を保つと溜まる</span></span><span class="big-num" id="special-v">0%</span></div>
+    <div class="track"><div class="fill" id="special"></div></div></div>
+  <div class="side">
+    <div><span class="pill">威力 <span id="power">×1.0</span></span> <span class="pill" id="guard">ガード</span> <span class="pill" id="regen">回復</span></div>
+    <div class="meter small"><div class="lbl"><span>スタミナ <span class="note">リラックスで回復が速くなる</span></span></div><div class="track"><div class="fill" id="stamina"></div></div></div>
+  </div>
+</div>
+<div class="overlay show" id="overlay"><div>
+  <h1 id="ov-title">脳波と筋電でボクシング</h1>
+  <div class="sub" id="ov-sub">操作は configs/boxing.json に全部書いてあります。書き換えると、遊びながら操作が変わります。</div>
+  <div id="devwarn" hidden></div>
+  <div class="howto">
+    <b>左右のパンチ</b><span data-how="punch">左右の拳を握る(筋電)</span><span class="k"><kbd>F</kbd> <kbd>J</kbd></span>
+    <b>避ける</b><span data-how="dodge">頭を左右に傾ける(「!」が出たら。傾けている間は当たらない)</span><span class="k"><kbd>←</kbd> <kbd>→</kbd></span>
+    <b>ガード</b><span data-how="guard">歯を食いしばる</span><span class="k"><kbd>Space</kbd></span>
+    <b>パンチの威力</b><span data-how="power">集中度(打とうとする相手に当てるとカウンター、続けて当てるとコンボ)</span><span class="k"><kbd>Q</kbd> 押している間</span>
+    <b>スタミナ回復</b><span data-how="stamina">リラックス</span><span class="k"><kbd>W</kbd> 押している間</span>
+    <b>必殺ブロー</b><span data-how="special">集中を保つとゲージが溜まり、満タンで出る(ギリギリでかわすと +15%)</span><span class="k"><kbd>Q</kbd> 長押し</span>
+  </div>
+  <div style="margin-bottom:10px"><label for="ov-char" style="margin-right:8px">あなたのキャラクター</label><select id="ov-char" style="font-size:16px;padding:6px 10px;background:#222934;color:#e9ecf1;border:1px solid #2a313c;border-radius:6px"></select><input type="file" id="ov-charfile" accept=".vrm,.glb,.gltf" hidden><div class="note" id="ov-charnote" style="margin-top:4px"></div></div>
+  <div style="margin-bottom:10px"><label for="ov-view" style="margin-right:8px">視点</label><select id="ov-view" style="font-size:16px;padding:6px 10px;background:#222934;color:#e9ecf1;border:1px solid #2a313c;border-radius:6px"><option value="first">一人称(自分の目線)</option><option value="third">三人称(後ろから)</option></select> <span class="note">遊んでいる途中も V キーで切り替え</span></div>
+  <div style="margin-bottom:14px"><label for="ov-level" style="margin-right:8px">相手の強さ</label><select id="ov-level" style="font-size:16px;padding:6px 10px;background:#222934;color:#e9ecf1;border:1px solid #2a313c;border-radius:6px"><option value="easy">やさしい</option><option value="normal" selected>ふつう</option><option value="hard">つよい</option></select></div>
+  <button class="primary" id="ov-start">はじめる(Enter)</button><button id="ov-calib">キャリブレーション</button>
+  <div class="note" style="margin-top:14px">© 2026 大川 · brainpuppet</div>
+  <details class="motions"><summary>Mixamo のモーションを使う</summary>
+    <div class="note">Mixamo で「FBX Binary」「Without Skin」を選んでダウンロードしたファイルを入れると、その動きに置き換わります(相手にも使われます)。左だけ入れると右は反転して作ります。</div>
+    <div id="slots"></div></details>
+</div></div>
+<script type="module" src="boxing.js"></script>
+</body>
+</html>

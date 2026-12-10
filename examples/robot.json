@@ -1,0 +1,13 @@
+{
+  "about": "Arduino のサーボと LED を、筋電・食いしばり・集中度で動かす見本。brainpuppet robot --rules examples/robot.json(試すときは --dry-run)",
+  "outputs": {"arduino": {"type": "serial", "port": "COM5", "baud": 115200}},
+  "safety": {"watchdog": 1.0, "heartbeat": 0.5, "max_speed": 300},
+  "rules": [
+    {"name": "左の拳を握る → グリッパーを閉じる", "when": {"cue": "fist_left"}, "do": [{"servo": "arduino", "channel": 0, "angle": 160}]},
+    {"name": "左の拳を離す → グリッパーを開く", "when": {"cue": "fist_left_end"}, "do": [{"servo": "arduino", "channel": 0, "angle": 20}]},
+    {"name": "頭の傾き → 首のサーボ", "map": {"value": "tilt", "to": "servo:arduino:1", "in": [-1, 1], "out": [150, 30], "smooth": 0.15}},
+    {"name": "食いしばっている間 → LED", "while": {"cue": "clench"}, "start": [{"digital": "arduino", "pin": 13, "on": true}], "end": [{"digital": "arduino", "pin": 13, "on": false}]},
+    {"name": "集中 0.8 を 1 秒 → 腕を上げる", "when": {"value": "focus", "above": 0.8, "for": 1}, "do": [{"servo": "arduino", "channel": 2, "angle": 170}, {"wait": 1.5, "then": [{"servo": "arduino", "channel": 2, "angle": 90}]}]},
+    {"name": "右の拳 2 回 → 1 行送る(自分の命令も送れる)", "when": {"cue": "fist_right", "count": 2, "within": 1}, "do": [{"send": "arduino", "line": "D12:1"}, {"wait": 0.3, "then": [{"send": "arduino", "line": "D12:0"}]}]}
+  ]
+}

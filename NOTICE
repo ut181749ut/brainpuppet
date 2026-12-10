@@ -1,0 +1,12 @@
+brainpuppet
+Copyright 2026 大川
+
+This product includes software developed by 大川 (https://github.com/ut181749ut/brainpuppet).
+
+"brainpuppet" is the name of the original project. The Apache License 2.0 does not grant
+permission to use this name (Section 6). Modified versions should use a different name
+and must not present themselves as the official brainpuppet.
+(「brainpuppet」の名前を使う許可は Apache License 2.0 に含まれていません(第 6 条)。
+改変版は別の名前を付けて、公式の brainpuppet のように見せないでください。)
+
+This product bundles three.js (r160), Copyright 2010-2023 three.js authors, MIT License.

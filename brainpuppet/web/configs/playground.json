@@ -1,0 +1,33 @@
+{
+  "about": "開発用の見本。書き換えて保存すると、すぐ画面に反映されます(ページの再読み込みは不要)。",
+  "vars": {"power": 1},
+  "rules": [
+    {"name": "まばたきをまねる", "when": {"cue": "blink"}, "do": [{"expression": "blink", "duration": 0.15}]},
+
+    {"name": "左の拳 → 左パンチ", "when": {"cue": "fist_left"}, "do": [{"play": "punch_left"}, {"wait": 0.12, "then": [{"effect": "burst", "at": "leftHand", "color": "#ffcc44"}]}]},
+
+    {"name": "右の拳 → 右パンチ(集中 0.8 以上なら必殺ブロー)", "when": {"cue": "fist_right"}, "if": {"value": "focus", "above": 0.8}, "do": [{"play": "special"}, {"effect": "flash", "color": "#ffd34d"}, {"wait": 0.45, "then": [{"effect": "burst", "at": "rightHand", "color": "#ff7a33", "count": 90}, {"effect": "shake", "amount": 0.08}, {"effect": "text", "text": "必殺!", "at": "head"}]}], "else": [{"play": "punch_right"}, {"wait": 0.12, "then": [{"effect": "burst", "at": "rightHand"}]}]},
+
+    {"name": "食いしばっている間 → ガード", "while": {"cue": "clench"}, "start": [{"hold": "guard"}, {"expression": "angry", "weight": 0.8}], "end": [{"release": "guard"}, {"expression": "angry", "weight": 0}]},
+
+    {"name": "食いしばり 2 回 → ジャンプ", "when": {"cue": "clench", "count": 2, "within": 1.2}, "do": [{"play": "jump"}]},
+
+    {"name": "頭を左に傾ける → 左に避ける", "when": {"cue": "tilt_left"}, "do": [{"play": "dodge_left"}]},
+
+    {"name": "頭を右に傾ける → 右に避ける", "when": {"cue": "tilt_right"}, "do": [{"play": "dodge_right"}]},
+
+    {"name": "目を 2 秒閉じる → 屈む", "when": {"cue": "eyes_closed"}, "do": [{"switch": "crouch"}, {"expression": "sorrow", "weight": 0.6}]},
+
+    {"name": "目を開ける → 構えに戻る", "when": {"cue": "eyes_open"}, "do": [{"switch": "stance"}, {"expression": "sorrow", "weight": 0}]},
+
+    {"name": "集中 0.8 を 1 秒超えた → 光る", "when": {"value": "focus", "above": 0.8, "for": 1}, "do": [{"effect": "glow", "amount": 1, "color": "#ffb347"}, {"expression": "joy", "duration": 1.5}]},
+
+    {"name": "集中 0.6 を下回った → 光が消える", "when": {"value": "focus", "below": 0.6}, "do": [{"effect": "glow", "amount": 0}]},
+
+    {"name": "リラックス → 首がかしぐ", "map": {"value": "relax", "to": "head.tilt", "in": [0.3, 1], "out": [0, 0.25], "smooth": 0.4}},
+
+    {"name": "集中度 → パンチの威力(変数)", "map": {"value": "focus", "to": "power", "out": [0.5, 2]}},
+
+    {"name": "自作の合図「uppercut」→ 必殺ブロー(デバッグ画面で uppercut という名前で録ると動きます)", "when": {"cue": "uppercut"}, "do": [{"play": "special"}, {"effect": "text", "text": "自作の合図!", "at": "head"}]}
+  ]
+}

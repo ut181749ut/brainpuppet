@@ -1,0 +1,11 @@
+{
+  "about": "Arduino の筋電セットでロボットアームを動かす見本(脳波計なし)。brainpuppet robot --board arduino:COM3 --rules examples/emg_arm.json(試すときは --dry-run)",
+  "outputs": {"arm": {"type": "serial", "port": "source"}},
+  "safety": {"watchdog": 1.0, "heartbeat": 0.5, "max_speed": 300},
+  "rules": [
+    {"name": "左の拳を握る → グリッパーを閉じる", "when": {"cue": "fist_left"}, "do": [{"servo": "arm", "channel": 0, "angle": 150}]},
+    {"name": "左の拳を離す → グリッパーを開く", "when": {"cue": "fist_left_end"}, "do": [{"servo": "arm", "channel": 0, "angle": 30}]},
+    {"name": "右の拳の強さ → 腕の高さ", "map": {"value": "fist_right", "to": "servo:arm:1", "in": [0, 1], "out": [40, 150], "smooth": 0.2}},
+    {"name": "右の拳 2 回 → 根元を回す", "when": {"cue": "fist_right", "count": 2, "within": 1}, "do": [{"servo": "arm", "channel": 2, "angle": 140}, {"wait": 1.5, "then": [{"servo": "arm", "channel": 2, "angle": 90}]}]}
+  ]
+}

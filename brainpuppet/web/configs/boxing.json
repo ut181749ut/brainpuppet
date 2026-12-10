@@ -1,0 +1,33 @@
+{
+  "about": "ボクシングのデモの結び付け。ここを書き換えて保存すると、遊んでいる途中でもすぐ操作が変わります。",
+  "vars": { "power": 1, "stamina": 1, "stamina_regen": 0.15, "special": 0 },
+  "motions_help": "Mixamo などのモーションを使うときは motions に書きます。例: \"punch_left\": \"/user/motions/Jab.fbx\"(brainpuppet boxing --user-dir 自分のフォルダ で起動)。入れなかった動きはプログラムの動きのまま。",
+  "motions": {},
+  "rules": [
+    { "name": "左の拳を握る(筋電)→ 左パンチ", "when": { "cue": "fist_left" },
+      "do": [{ "call": "punch", "args": { "hand": "left" } }] },
+    { "name": "右の拳を握る(筋電)→ 右パンチ", "when": { "cue": "fist_right" },
+      "do": [{ "call": "punch", "args": { "hand": "right" } }] },
+
+    { "name": "頭を左に傾ける → 左に避ける", "when": { "cue": "tilt_left" },
+      "do": [{ "call": "dodge", "args": { "side": "left" } }] },
+    { "name": "頭を右に傾ける → 右に避ける", "when": { "cue": "tilt_right" },
+      "do": [{ "call": "dodge", "args": { "side": "right" } }] },
+
+    { "name": "食いしばっている間 → ガード", "while": { "cue": "clench" },
+      "start": [{ "call": "guard", "args": { "on": true } }],
+      "end": [{ "call": "guard", "args": { "on": false } }] },
+
+    { "name": "集中度 → パンチの威力", "map": { "value": "focus", "to": "power", "in": [0.2, 1], "out": [0.6, 2.0] } },
+    { "name": "リラックス → スタミナの回復の速さ", "map": { "value": "relax", "to": "stamina_regen", "in": [0.2, 1], "out": [0.05, 0.3] } },
+
+    { "name": "念じ続ける(集中度 0.7 以上)→ 必殺技ゲージが溜まる", "while": { "value": "focus", "above": 0.7 },
+      "start": [{ "effect": "glow", "amount": 0.7, "color": "#ffb347" }],
+      "do": [{ "add": "special", "value": 0.14, "per_second": true, "max": 1 }],
+      "end": [{ "effect": "glow", "amount": 0 }] },
+    { "name": "集中が切れる(0.5 未満)→ ゲージが少しずつ減る", "while": { "value": "focus", "below": 0.5 },
+      "do": [{ "add": "special", "value": -0.03, "per_second": true, "min": 0 }] },
+    { "name": "ゲージが溜まった → 必殺ブロー", "when": { "value": "special", "above": 0.999 },
+      "do": [{ "call": "special" }] }
+  ]
+}
