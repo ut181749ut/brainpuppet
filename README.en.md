@@ -1,19 +1,68 @@
-# brainpuppet
+# brainpuppet 🧠🥊
 
-**Move 3D characters, games and robots with your brainwaves (EEG) and muscle signals (EMG).**
-An entertainment library: you decide which body cue triggers which reaction — in a JSON file, in JavaScript, or by picking from a list in the launcher.
+日本語: [README.md](README.md)
+
+**A Python library that moves games, 3D characters, VRChat avatars and robots with brainwaves (EEG) and muscle signals (EMG).**
+
+Write "tense your left arm → punch" or "focus → glowing aura" in a few lines.
+The library does all the signal processing; you just **bind cues to reactions**.
+
+![Boxing demo](docs/demo.gif)
+
+*The bundled boxing demo. This GIF was recorded with no device (keyboard input). With an EMG sensor on your arm, tensing it throws the punch.*
 
 > brainpuppet works with EEG **and** EMG (eye blinks, jaw clenches, head tilt, fist clenches, focus/relax levels).
 > It does not read thoughts, and it is **not a medical device**. It is for games, streaming, art and hobby projects.
 
-日本語: [README.md](README.md)
-
-## Quick start (no device needed)
+## Try it in one minute (no device needed)
 
 ```bash
-pip install -e .          # in this folder (only numpy is required)
-brainpuppet               # opens the launcher in your browser
+git clone https://github.com/ut181749ut/brainpuppet
+cd brainpuppet
+pip install -e .          # only numpy is required
+brainpuppet               # opens the launcher; pick "機材なし (no device)" to try everything with the keyboard
 ```
+
+## Ten lines of Python
+
+```python
+import brainpuppet as bp
+
+app = bp.App()                 # finds a connected device (falls back to dummy signal + keyboard)
+app.teach("uppercut")          # your own cue: the first time only, perform it 8 times to teach it
+
+@app.on("fist_left")           # built-in cue (left fist clench)
+def jab():
+    print("jab")
+
+@app.on("uppercut")            # the cue you taught
+def upper():
+    print("uppercut!")
+
+app.run()
+```
+
+## What it connects
+
+| Input (gives cues) | Output (reacts to cues) |
+|---|---|
+| No device (dummy signal + keyboard) | 3D character in the browser (three.js, Mixamo motions) |
+| EMG kit (Arduino + EMG sensors, from one sensor) | Boxing demo game |
+| Muse 2 / Muse S (EEG, blinks, jaw clench, head tilt) | VRChat (avatar parameters, input and chatbox over OSC) |
+| OpenBCI Cyton (EEG + EMG) | Arduino servos (robot arm) |
+| Any LSL stream (other recording software) | Other apps and devices over OSC / serial |
+| Cues from other apps or BCIs (WebSocket / OSC) | Your own Python code (`@app.on`) |
+
+## How it differs from similar tools
+
+Tools that drive avatars with EEG (e.g. BrainFlowsIntoVRChat) and EMG game-controller projects already exist. brainpuppet differs in that:
+
+- **EEG and EMG are handled the same way**: use EMG for actions (punches) and EEG for states (focus, relax) in one set of rules
+- **Not tied to one output**: the same cues drive games, 3D characters, VRChat and robots
+- **Teach your own cues**: show an example 8 times, from code or from the launcher
+- **Everything works without a device**, and there is a launcher UI (Japanese) for non-programmers
+
+## Launcher
 
 The launcher walks you through five steps: **device → fit check → calibration → cues & reactions → play**.
 Choose "機材なし (no device)" to try everything with the keyboard and a built-in dummy signal.
