@@ -5,12 +5,22 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "brainpuppet"
 version = "0.8.4"
-authors = [{ name = "大川" }]
-description = "脳波と筋電で 3D モデルを動かす、エンタメ向けライブラリ(合図と反応を自由に結び付けられる)"
+authors = [{ name = "ut181749ut" }]
+description = "脳波と筋電で、ゲーム・3D キャラ・VRChat・ロボットを動かす Python ライブラリ"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "Apache-2.0" }
-keywords = ["EEG", "EMG", "BCI", "VRM", "three.js", "game", "brainflow", "脳波"]
+keywords = ["EEG", "EMG", "BCI", "VRChat", "OSC", "Arduino", "three.js", "game", "brainflow", "脳波", "筋電"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Natural Language :: Japanese",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Games/Entertainment",
+    "Topic :: Scientific/Engineering :: Human Machine Interfaces",
+]
 dependencies = ["numpy>=1.21"]
 
 [project.urls]

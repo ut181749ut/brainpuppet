@@ -1,13 +1,13 @@
 # brainpuppet 🧠🥊
 
-日本語: [README.md](README.md)
+日本語: [README.md](https://github.com/ut181749ut/brainpuppet/blob/main/README.md)
 
 **A Python library that moves games, 3D characters, VRChat avatars and robots with brainwaves (EEG) and muscle signals (EMG).**
 
 Write "tense your left arm → punch" or "focus → glowing aura" in a few lines.
 The library does all the signal processing; you just **bind cues to reactions**.
 
-![Boxing demo](docs/demo.gif)
+![Boxing demo](https://raw.githubusercontent.com/ut181749ut/brainpuppet/main/docs/demo.gif)
 
 *The bundled boxing demo. This GIF was recorded with no device (keyboard input). With an EMG sensor on your arm, tensing it throws the punch.*
 
@@ -120,6 +120,6 @@ The same rule format drives hardware (servos/LEDs over serial or OSC): `brainpup
 
 ## License
 
-[Apache License 2.0](LICENSE). Free for everyone, including commercial use. Include LICENSE and [NOTICE](NOTICE) when you redistribute.
+[Apache License 2.0](https://github.com/ut181749ut/brainpuppet/blob/main/LICENSE). Free for everyone, including commercial use. Include LICENSE and [NOTICE](https://github.com/ut181749ut/brainpuppet/blob/main/NOTICE) when you redistribute.
 The license does not grant permission to use the name "brainpuppet"; please rename modified versions.
 Bundled three.js is MIT-licensed.

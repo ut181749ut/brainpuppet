@@ -1,13 +1,13 @@
 # brainpuppet 🧠🥊
 
-English: [README.en.md](README.en.md)
+English: [README.en.md](https://github.com/ut181749ut/brainpuppet/blob/main/README.en.md)
 
 **脳波と筋電で、ゲーム・3D キャラ・VRChat・ロボットを動かす Python ライブラリ**
 
 「左腕に力を入れたらパンチ」「集中したらオーラが出る」を、数行で書けます。
 信号処理は全部ライブラリがやるので、あなたは**合図と反応を結び付けるだけ**です。
 
-![ボクシングのデモ](docs/demo.gif)
+![ボクシングのデモ](https://raw.githubusercontent.com/ut181749ut/brainpuppet/main/docs/demo.gif)
 
 *付属のボクシングのデモ。この GIF は機材なし(キーボード)で動かしたものです。筋電センサーを付けると、腕に力を入れたときにパンチが出ます。*
 
@@ -441,14 +441,14 @@ docs/                   外から合図を送る方法、新しい機材を足�
 - **VRChat**:合図で VRChat のアバターを動かせます(ジャンプ、歩く、向きを変える、チャット、アバターのパラメーター)。
   かんたん起動版の「遊ぶ → VRChat に送る」→ [docs/vrchat.md](docs/vrchat.md)
 
-English: [README.en.md](README.en.md)
+English: [README.en.md](https://github.com/ut181749ut/brainpuppet/blob/main/README.en.md)
 
 ## ライセンス
 
-[Apache License 2.0](LICENSE) です。個人でも会社でも、ゲームや配信・商品に組み込むときも、無料で使えます。
-使うときは LICENSE と [NOTICE](NOTICE) を一緒に入れてください。
+[Apache License 2.0](https://github.com/ut181749ut/brainpuppet/blob/main/LICENSE) です。個人でも会社でも、ゲームや配信・商品に組み込むときも、無料で使えます。
+使うときは LICENSE と [NOTICE](https://github.com/ut181749ut/brainpuppet/blob/main/NOTICE) を一緒に入れてください。
 
 「brainpuppet」の名前を使う許可は含まれていません。改変したものを配るときは、別の名前を付けてください。
-改良を送ってくれる方は [CONTRIBUTING.md](CONTRIBUTING.md) を読んでください。
+改良を送ってくれる方は [CONTRIBUTING.md](https://github.com/ut181749ut/brainpuppet/blob/main/CONTRIBUTING.md) を読んでください。
 
 3D 表示に使う three.js(r160、MIT ライセンス)を `web/vendor/three/` に同梱しているので、インターネットにつながっていなくても動きます。
