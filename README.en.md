@@ -1,5 +1,7 @@
 # brainpuppet 🧠🥊
 
+[![tests](https://github.com/ut181749ut/brainpuppet/actions/workflows/test.yml/badge.svg)](https://github.com/ut181749ut/brainpuppet/actions/workflows/test.yml)
+
 日本語: [README.md](https://github.com/ut181749ut/brainpuppet/blob/main/README.md)
 
 **A Python library that moves games, 3D characters, VRChat avatars and robots with brainwaves (EEG) and muscle signals (EMG).**

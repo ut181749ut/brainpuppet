@@ -1,5 +1,7 @@
 # brainpuppet 🧠🥊
 
+[![テスト](https://github.com/ut181749ut/brainpuppet/actions/workflows/test.yml/badge.svg)](https://github.com/ut181749ut/brainpuppet/actions/workflows/test.yml)
+
 English: [README.en.md](https://github.com/ut181749ut/brainpuppet/blob/main/README.en.md)
 
 **脳波と筋電で、ゲーム・3D キャラ・VRChat・ロボットを動かす Python ライブラリ**
