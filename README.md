@@ -13,6 +13,8 @@ English: [README.en.md](README.en.md)
 
 > ⚠️ エンタメ用です。医療機器ではありません。操作は「脳波だけ」ではなく、**脳波と筋電(と傾きセンサー)**で行います。
 
+紹介記事(Zenn):[腕に力を入れるとパンチが出る。脳波と筋電でキャラを動かす Python ライブラリを作った](https://zenn.dev/saihu/articles/5b94f97b8c9aeb)
+
 ## 1 分で試す(機材なしで動きます)
 
 ```bash
