@@ -29,7 +29,8 @@ jobs:
         if: failure()
         shell: python
         run: |
-          import xml.etree.ElementTree as ET, os
+          import xml.etree.ElementTree as ET, os, sys
+          sys.stdout.reconfigure(encoding="utf-8")
           if os.path.exists("report.xml"):
               for tc in ET.parse("report.xml").iter("testcase"):
                   for f in list(tc.findall("failure")) + list(tc.findall("error")):

@@ -159,7 +159,9 @@ def test_arduino_raw_fist_drives_arm_on_same_port():
     s0 = [int(l[3:]) for l in got if l.startswith("S0:")]
     s1 = [int(l[3:]) for l in got if l.startswith("S1:")]
     assert s0[0] == 150 and s0[-1] == 30, s0                  # 閉じて、離すと開く
-    assert all(abs(a - b) <= 12 for a, b in zip(s0[1:], s0[2:])), s0   # 戻りは速さの上限どおり少しずつ
+    # 戻りは速さの上限どおり少しずつ(上限は時間あたりなので、PC が重いと 1 回の幅は大きくなる)
+    assert all(b <= a for a, b in zip(s0[1:], s0[2:])) and len(s0) >= 5, s0
+    assert all(abs(a - b) <= 30 for a, b in zip(s0[1:], s0[2:])), s0
     assert max(s1) > 100, s1
     assert "H" in got
     assert got[-1] == "STOP"          # 終わるときは止まれ

@@ -10,6 +10,20 @@ Python 側はデバイスの接続・信号処理・合図の検出・配信を�
 医療機器ではありません。エンタメ・研究・趣味用です。
 Apache License 2.0(LICENSE を参照)。だれでも無料で使えます(商用も可)。
 """
+import sys as _sys
+
+# 英語版 Windows など、画面の文字コードで日本語を出せない環境でも止まらないようにする
+for _s in (_sys.stdout, _sys.stderr):
+    try:
+        "脳".encode(_s.encoding or "ascii")
+    except (UnicodeEncodeError, LookupError):
+        try:
+            _s.reconfigure(errors="backslashreplace")
+        except Exception:
+            pass
+    except Exception:
+        pass
+
 from .arduino import ArduinoEMGSource
 from .dsp import BANDS, band_powers, psd
 from .hardware import HardwareOutput, OSCOutput, PrintOutput, SerialOutput
