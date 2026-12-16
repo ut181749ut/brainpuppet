@@ -29,6 +29,7 @@ Issues = "https://github.com/ut181749ut/brainpuppet/issues"
 
 [project.optional-dependencies]
 devices = ["brainflow>=5", "pyserial>=3.5"]
+brainflow = ["brainflow>=5"]
 serial = ["pyserial>=3.5"]
 lsl = ["pylsl>=1.16"]
 dev = ["pytest"]

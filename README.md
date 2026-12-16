@@ -20,11 +20,11 @@ English: [README.en.md](https://github.com/ut181749ut/brainpuppet/blob/main/READ
 ## 1 分で試す(機材なしで動きます)
 
 ```bash
-git clone https://github.com/ut181749ut/brainpuppet
-cd brainpuppet
-pip install -e .          # 必要なのは numpy だけ
+pip install brainpuppet   # 必要なのは numpy だけ
 brainpuppet               # ブラウザが開く。「機材なし」を選べば、キーボードで全部の機能を試せます
 ```
+
+Muse や OpenBCI を使うときは `pip install "brainpuppet[brainflow]"`、Arduino の筋電セットを使うときは `pip install "brainpuppet[serial]"` で入れてください。
 
 ## 10 行で書く
 
