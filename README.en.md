@@ -19,13 +19,13 @@ The library does all the signal processing; you just **bind cues to reactions**.
 ## Try it in one minute (no device needed)
 
 ```bash
-pip install brainpuppet   # only numpy is required
+pip install brainpuppet   # pulls in only numpy and pyserial
 brainpuppet               # opens the launcher; pick "機材なし (no device)" to try everything with the keyboard
 ```
 
 If the `brainpuppet` command is not found (common on Windows), run `python -m brainpuppet` instead. Running `python -m brainpuppet setup-path` once adds it to your PATH (reopen the terminal afterwards).
 
-For Muse / OpenBCI use `pip install "brainpuppet[brainflow]"`; for the Arduino EMG kit use `pip install "brainpuppet[serial]"`.
+For Muse / OpenBCI use `pip install "brainpuppet[brainflow]"`.
 
 ## Ten lines of Python
 

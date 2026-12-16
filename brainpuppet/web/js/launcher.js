@@ -4,6 +4,7 @@
 // Python 側(brainpuppet/launcher.py)と WebSocket でやり取りします。
 import { BrainLink } from './link.js';
 import { Keyboard } from './keyboard.js';
+import { startTranslating } from './i18n.js';
 
 const link = new BrainLink({ autoStandalone: false });   // 起動版は Python がないと意味がないので、シミュレーターにしない
 const keys = new Keyboard(link);
@@ -18,7 +19,51 @@ const S = {
   vrc: { running: false, error: '' },
   vts: { running: false, error: '' },
   emgTest: { phase: null, results: {} }, cueMsg: null, cueName: '', cueReps: 8,
+  warmUntil: 0, purpose: store('bp_purpose') || 'boxing',
 };
+function store(k, v) {                       // 画面の好み(目的・言語)だけ、このブラウザに覚えておく
+  try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; }
+  return v;
+}
+
+// ================= 言語 =================
+const LANG = store('bp_lang') || (/^ja/i.test(navigator.language || 'ja') ? 'ja' : 'en');
+if (LANG === 'en') startTranslating();
+{
+  const b = document.getElementById('lang');
+  if (b) { b.textContent = LANG === 'en' ? '日本語' : 'English';
+           b.onclick = () => { store('bp_lang', LANG === 'en' ? 'ja' : 'en'); location.reload(); }; }
+}
+
+// ================= 目的 =================
+const PURPOSES = [
+  { id: 'boxing', label: 'ボクシング', sub: '付属のゲームで遊ぶ' },
+  { id: 'vrchat', label: 'VRChat', sub: 'アバターを動かす' },
+  { id: 'vtuber', label: 'VTuber', sub: 'VTube Studio・配信' },
+  { id: 'dev', label: '自分で作る', sub: 'Unity・Scratch・Python' },
+];
+
+// ================= エラーを「次に何をすればいいか」に =================
+function friendly(err, dev = S.sel) {
+  const e = String(err || '');
+  const port = dev.port || '';
+  const rules = [
+    [/could not open port|FileNotFoundError|指定されたファイルが見つかりません|No such file/i,
+      `${port || 'ポート'}が見つかりません。USB ケーブルを挿し直して「探し直す」を押し、出てきたポートを選んでください(充電専用のケーブルだと出てきません)。`],
+    [/PermissionError|Access is denied|アクセスが拒否|Resource busy|busy/i,
+      `${port || 'ポート'}をほかのアプリが使っています。Arduino IDE のシリアルモニタなどを閉じてから「つなぐ」を押してください。`],
+    [/pyserial/i, 'Arduino とやり取りする部品(pyserial)が入っていません。ターミナルで pip install pyserial を実行してから、brainpuppet を起動し直してください。'],
+    [/BrainFlow が入っていません|brainflow/i, '脳波計とやり取りする部品(BrainFlow)が入っていません。ターミナルで pip install brainflow を実行してから、brainpuppet を起動し直してください。'],
+    [/BOARD_NOT_READY|UNABLE_TO_OPEN_PORT|Timeout|timed out|BOARD_NOT_CREATED/i,
+      '機材が見つかりませんでした。電源が入っているか、Bluetooth がオンか、スマホのアプリとつながっていないかを確かめて、もう一度「つなぐ」を押してください。'],
+    [/データが届いて|no_data/i, 'つながりましたが、データが届いていません。Arduino に brainpuppet_emg のプログラムが書き込まれているか、ケーブルがしっかり挿さっているかを確かめてください。'],
+    [/ポートを選んで/, 'ポートを選んでから「つなぐ」を押してください。見つからなければ USB を挿し直して「探し直す」。'],
+  ];
+  const hit = rules.find(([re]) => re.test(e));
+  return { text: hit ? hit[1] : (e || 'つなげませんでした'), detail: hit ? e : '' };
+}
+const errBox = (err, dev) => { const f = friendly(err, dev);
+  return `<div class="msg err">${esc(f.text)}${f.detail ? `<div class="detail">${esc(f.detail)}</div>` : ''}</div>`; };
 
 // ================= 合図(トリガー)と反応 =================
 const TRIGGERS = [
@@ -97,6 +142,7 @@ function renderSteps() {
 }
 function go(i) {
   if (i > 0 && !S.connected) return;
+  if (i === 3 && !S.tabChosen) S.tab = S.purpose === 'boxing' ? 'boxing' : 'play';
   if (S.step === 3 && i !== 3) saveConfigs();
   S.step = i;
   render();
@@ -138,9 +184,15 @@ function stepDevice() {
       : 'ポートが見つかりません。USB ケーブルでつないで「探し直す」を押してください。'}</span>`;
   if (d.id === 'keyboard') form = `<span></span><span class="note">脳波計などがなくても、キーボードで合図を出して全部の機能を試せます。画面に出る信号はダミー(本物の脳波ではありません)です。</span>`;
   const st = S.connected ? `<div class="msg ok">「${esc(deviceLabel(S.connected))}」につながっています。</div>` : '';
-  const err = S.connectErr ? `<div class="msg err">${esc(S.connectErr)}</div>` : '';
-  return `<h2>機材を選ぶ</h2><p class="lead">使う機材を選んで「つなぐ」を押してください。</p>
-    <div class="grid">${cards}</div><div class="form">${form}</div>${err}${st}
+  const err = S.connectErr ? errBox(S.connectErr) : '';
+  const last = info.last?.id && !S.connected && !S.connecting ? info.last : null;
+  const lastMissing = last && last.port && !(info.ports || []).some(p => p.port === last.port);
+  const quick = last ? `<div class="quick"><button class="big primary" id="quick">前回と同じ「${esc(deviceLabel(last))}」でつなぐ</button>
+    <span class="note">${lastMissing ? `${esc(last.port)} が見つかりません。USB を挿してから押してください。` : 'ほかの機材を使うときは、下から選んでください。'}</span></div>` : '';
+  const purpose = `<h3>何に使いますか</h3><div class="chips">${PURPOSES.map(p => `<button class="chip ${S.purpose === p.id ? 'on' : ''}" data-purpose="${p.id}">
+    <b>${p.label}</b><span>${p.sub}</span></button>`).join('')}</div>`;
+  return `<h2>機材を選ぶ</h2><p class="lead">使う機材を選んで「つなぐ」を押してください。</p>${quick}
+    <div class="grid">${cards}</div><div class="form">${form}</div>${purpose}${err}${st}
     <div class="actions"><span class="grow"></span>
       ${S.connected ? '<button class="big" id="disconnect">外す</button>' : ''}
       <button class="big ${S.connected ? '' : 'primary'}" id="connect" ${S.connecting || d.missing ? 'disabled' : ''}>${S.connecting ? 'つないでいます…' : S.connected ? 'つなぎ直す' : 'つなぐ'}</button>
@@ -159,6 +211,13 @@ bind[0] = m => {
   if (v('emg')) v('emg').onchange = e => { S.sel.emg = e.target.value; };
   if (v('rescan')) v('rescan').onclick = () => link.send({ cmd: 'launcher' });
   if (v('disconnect')) v('disconnect').onclick = () => link.send({ cmd: 'disconnect' });
+  m.querySelectorAll('[data-purpose]').forEach(b => b.onclick = () => { S.purpose = store('bp_purpose', b.dataset.purpose); render(); });
+  if (v('quick')) v('quick').onclick = () => {
+    const L = S.info.last;
+    Object.assign(S.sel, { device: L.id, port: L.port || '', model: L.model || S.sel.model, emg: (L.emg || []).join(',') });
+    S.connecting = true; S.connectErr = ''; render();
+    link.send({ cmd: 'connect', device: L.id, port: L.port || '', model: L.model, emg: L.emg || [] });
+  };
   if (!v('connect')) return;
   v('connect').onclick = () => {
     S.connecting = true; S.connectErr = ''; render();
@@ -170,8 +229,13 @@ bind[0] = m => {
 
 // ---------- 2. 装着チェック ----------
 const HEAD_POS = { TP9: [52, 128], AF7: [92, 52], AF8: [168, 52], TP10: [208, 128], Fp1: [108, 40], Fp2: [152, 40] };
-const Q_TEXT = { good: '良好', noisy: 'ノイズが多い', off: '外れています' };
-const Q_CLS = { good: 'ok', noisy: 'warn', off: 'bad' };
+const Q_TEXT = { good: '良好', noisy: 'ノイズが多い', off: '外れています', unused: 'つないでいません(使いません)' };
+// 筋電のうち、ほかの腕は信号があるのに、この腕だけずっと 0 = センサーをつないでいない(1 個で使っている)
+const unusedArm = c => c.kind === 'emg' && c.quality === 'off' &&
+  (link.device?.channels || []).some(o => o.kind === 'emg' && o.name !== c.name && o.quality !== 'off');
+const qualityOf = c => unusedArm(c) ? 'unused' : c.quality;
+const armUsed = n => !(link.device?.channels || []).some(c => c.name === (n === 'fist_left' ? 'EMG_L' : 'EMG_R') && unusedArm(c));
+const Q_CLS = { good: 'ok', noisy: 'warn', off: 'bad', unused: '' };
 function stepCheck() {
   const s = src() || {};
   let html = `<h2>装着を確かめる</h2><p class="lead">表示が緑になるまで、電極やセンサーの付け方を直してください。</p>`;
@@ -189,15 +253,16 @@ function stepCheck() {
     html += `<h3>脳波の電極</h3><div class="two"><div class="panel">${known ? headSvg(s.eeg) : ''}<div id="eegq"></div></div>
       <div class="panel"><div id="eegadv"></div></div></div>`;
   }
+  if (performance.now() < S.warmUntil) html += `<div class="msg info" id="warm">腕の力を抜いて、そのままにしてください。ふだんの値を覚えています…</div>`;
   if ((s.emg || []).length) {
     html += `<h3>筋電センサー(腕)</h3><div class="two"><div class="panel"><div id="emgq"></div>${fistMeters()}
-      <div class="note" style="margin-top:8px">握って「握った!」が出れば反応しています。感度を上げると、軽く握っても反応します。</div>
-      ${['fist_left', 'fist_right'].filter(n => link.cues?.[n]).map(n => `<div class="meter"><span>感度(${n === 'fist_left' ? '左' : '右'})</span>
+      <div class="note" style="margin-top:8px">握って「握った!」が出れば反応しています。白い線を超えると「握った」になります。感度を上げると線が下がり、軽く握っても反応します。</div>
+      ${['fist_left', 'fist_right'].filter(n => link.cues?.[n] && armUsed(n)).map(n => `<div class="meter"><span>感度(${n === 'fist_left' ? '左' : '右'})</span>
         <input type="range" min="0" max="1" step="0.05" value="${link.cues[n].sensitivity ?? 0.5}" data-sens="${n}"><span class="v">${(+(link.cues[n].sensitivity ?? 0.5)).toFixed(2)}</span></div>`).join('')}
       </div><div class="panel">${emgTestHtml()}</div></div>`;
   }
   if (s.accel) html += `<h3>傾きセンサー</h3><div class="panel">${meterRow('tilt', '頭の傾き', true)}<div class="note">頭を左右に傾けると、バーが動きます。</div></div>`;
-  if (s.status === 'error' || s.status === 'no_data') html += `<div class="msg err">${esc(s.error || link.device?.error || 'データが届いていません')}</div>`;
+  if (s.status === 'error' || s.status === 'no_data') html += errBox(s.error || link.device?.error || (s.status === 'no_data' ? 'no_data' : ''), S.connected || S.sel);
   return html + nav();
 }
 function headSvg(names) {
@@ -218,12 +283,12 @@ function adviceFor(c) {
     : `${where}: ノイズが多いです。体を動かさず、ケーブルが揺れないようにしてください。`;
   return '';
 }
-function meterRow(name, label, center = false, thr = null) {
+function meterRow(name, label, center = false, thr = false) {
   return `<div class="meter"><span>${label}</span><div class="track"><div class="fill" data-val="${name}" ${center ? 'data-center="1"' : ''}></div>
-    ${thr !== null ? `<div class="thr" style="left:${thr * 100}%"></div>` : ''}</div><span class="v" data-num="${name}">0.00</span></div>`;
+    ${thr ? `<div class="thr" data-thr="${name}"></div>` : ''}</div><span class="v" data-num="${name}">0.00</span></div>`;
 }
-const fistMeters = () => meterRow('fist_left', '左の拳') + meterRow('fist_right', '右の拳') +
-  `<div class="qrow"><span>判定:</span><b data-fist="fist_left">左 —</b><b data-fist="fist_right">右 —</b></div>`;
+const fistMeters = () => ['fist_left', 'fist_right'].filter(armUsed).map(n => meterRow(n, n === 'fist_left' ? '左の拳' : '右の拳', false, true)).join('') +
+  `<div class="qrow"><span>判定:</span>${['fist_left', 'fist_right'].filter(armUsed).map(n => `<b data-fist="${n}">${n === 'fist_left' ? '左' : '右'} —</b>`).join('')}</div>`;
 function meters() {
   return [['fist_left', '左の拳'], ['fist_right', '右の拳'], ['clench', '食いしばり'], ['blink', 'まばたき'], ['eyes_closed', '目を閉じる'],
     ['focus', '集中度'], ['relax', 'リラックス']].map(([n, l]) => meterRow(n, l)).join('') + meterRow('tilt', '頭の傾き', true);
@@ -236,7 +301,7 @@ const EMG_TESTS = [
 ];
 function emgTestHtml() {
   const T = S.emgTest;
-  return `<h3 style="margin-top:0">動作の確認</h3>${EMG_TESTS.map(t => {
+  return `<h3 style="margin-top:0">動作の確認</h3>${EMG_TESTS.filter(t => !(t.id === 'left' && !armUsed('fist_left')) && !(t.id === 'right' && !armUsed('fist_right'))).map(t => {
     const r = T.results[t.id];
     const cls = T.phase === t.id ? 'run' : r ? (r.ok ? 'ok' : r.ok === null ? '' : 'ng') : '';
     const icon = T.phase === t.id ? '…' : r ? (r.ok ? '✓' : r.ok === null ? '–' : '×') : '';
@@ -247,6 +312,8 @@ function emgTestHtml() {
 }
 // 実際に「握った」と判定されているか(しきい値は感度とセンサーの種類で変わるので、値ではなく合図で見る)
 const FIST = { fist_left: false, fist_right: false };
+const THR = {};                                         // 「握った」になる高さ(0〜1)。Python から毎回届く
+link.on('state', m => { if (m.thresholds) Object.assign(THR, m.thresholds); });
 link.on('*', ev => {
   if (ev.name in FIST) FIST[ev.name] = true;
   else if (ev.name?.endsWith('_end') && ev.name.slice(0, -4) in FIST) FIST[ev.name.slice(0, -4)] = false;
@@ -256,7 +323,7 @@ async function runEmgTest() {
   const T = S.emgTest; T.results = {};
   const v = n => link.values[n] ?? 0;
   // 右腕(A1)から 0 しか来ない = センサー 1 個で使っている(Arduino 側で RIGHT_ARM = false)
-  S.oneArm = (link.device?.channels || []).some(c => c.name === 'EMG_R' && c.quality === 'off');
+  S.oneArm = (link.device?.channels || []).some(c => c.name === 'EMG_R' && unusedArm(c));
   for (const t of EMG_TESTS) {
     T.phase = t.id; render();
     const t0 = performance.now();
@@ -383,7 +450,7 @@ function stepMap() {
 }
 const dupes = ids => ids.filter((id, i) => id && ids.indexOf(id) !== i).filter((v, i, a) => a.indexOf(v) === i);
 bind[3] = m => {
-  m.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; render(); });
+  m.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.tabChosen = true; render(); });
   m.querySelectorAll('[data-box]').forEach(s => s.onchange = e => { S.boxing[s.dataset.box] = e.target.value; render(); });
   m.querySelectorAll('[data-ptrig]').forEach(s => s.onchange = e => { S.play[+s.dataset.ptrig].trig = e.target.value; });
   m.querySelectorAll('[data-preact]').forEach(s => s.onchange = e => { S.play[+s.dataset.preact].react = e.target.value; });
@@ -468,33 +535,50 @@ async function saveConfigs() {
 }
 
 // ---------- 5. 遊ぶ ----------
+// 目的ごとに、上に出すカードの順番
+const PLAY_ORDER = {
+  boxing: ['boxing', 'free', 'obs', 'robot', 'vrchat', 'vts', 'dev'],
+  vrchat: ['vrchat', 'free', 'boxing', 'obs', 'vts', 'robot', 'dev'],
+  vtuber: ['vts', 'obs', 'free', 'boxing', 'vrchat', 'robot', 'dev'],
+  dev: ['dev', 'free', 'boxing', 'obs', 'vts', 'vrchat', 'robot'],
+};
+const runDot = (on, err) => `<span class="dot ${err ? 'bad' : on ? 'ok' : ''}"></span><span class="state">${err ? '止まっています' : on ? '動いています' : '止まっています'}</span>`;
 function stepPlay() {
   const u = n => S.saved[n] || '';
   const box = `boxing.html?config=${encodeURIComponent(u(`boxing_${slug()}`))}`;
   const pg = `index.html?config=${encodeURIComponent(u(`playground_${slug()}`))}`;
   const obs = `${location.origin}/index.html?obs=1&config=${encodeURIComponent(u(`playground_${slug()}`))}`;
+  const ws = `ws://127.0.0.1:${location.port || 80}/ws`;
   const arduino = S.connected?.id === 'arduino';
-  const R = S.robot;
-  const robot = `<div class="panel" style="margin-top:16px"><b>ロボットアーム</b>
-    ${arduino ? `<div class="note">筋電セットの Arduino につないだサーボを動かします。左の拳 = つかむ、右の拳の強さ = 腕の高さ、右の拳 2 回 = 根元を回す。
-      PC から命令が 1.5 秒届かなくなると、Arduino が自分で止まります。</div>
-      <div class="actions" style="margin-top:10px"><button class="big ${R.running ? '' : 'primary'}" id="robot">${R.running ? '止める' : '動かす'}</button>
-      <span class="note" id="robotst">${R.running ? robotText() : ''}</span></div>${R.error ? `<div class="msg err">${esc(R.error)}</div>` : ''}`
-      : '<div class="note">筋電セット(Arduino)をつないだときに使えます。</div>'}</div>`;
-  const V = S.vrc;
-  const vrchat = `<div class="panel" style="margin-top:12px"><b>VRChat</b>
-    <div class="note">VRChat のアバターを動かします。先に VRChat の「アクションメニュー → オプション → OSC」をオンにしてください。
-      いまの機材で出せる合図だけが使われます(拳 → ジャンプ、食いしばり・右の拳 → 前に歩く、頭の傾き → 向きを変える、まばたき 3 回 → チャットに集中度)。
-      アバターに BP_Focus などのパラメーターを作ると、集中度で表情を変えることもできます(docs/vrchat.md)。</div>
-    <div class="actions" style="margin-top:10px"><button class="big ${V.running ? '' : 'primary'}" id="vrc">${V.running ? '止める' : 'VRChat に送る'}</button>
-      <span class="note" id="vrcst">${V.running ? vrcText() : ''}</span></div>${V.error ? `<div class="msg err">${esc(V.error)}</div>` : ''}</div>`;
+  const R = S.robot, V = S.vrc, T = S.vts;
+  const card = (id, title, body, extra = '') => `<div class="pcard" data-card="${id}"><div class="ph"><b>${title}</b>${extra}</div>${body}</div>`;
+  const C = {
+    boxing: `<a class="pcard link" href="${box}" target="_blank" rel="noopener" data-card="boxing"><div class="ph"><b>ボクシング</b></div>
+      <span class="sub">${esc(Object.values(S.boxing || {}).filter(Boolean).length)} 個の操作を割り当て済み</span><span class="go">開く →</span></a>`,
+    free: `<a class="pcard link" href="${pg}" target="_blank" rel="noopener" data-card="free"><div class="ph"><b>自由に試す</b></div>
+      <span class="sub">自分の VRM・GLB モデルや、Mixamo の動きを画面にドラッグして試せます</span><span class="go">開く →</span></a>`,
+    obs: card('obs', '配信用(OBS)', `<span class="sub">OBS の「ブラウザ」ソースにこのアドレスを貼り、背景の緑をクロマキーで抜いてください</span>
+      <div class="copy"><input type="text" readonly value="${esc(obs)}" id="obsurl"><button data-copy="obsurl">コピー</button></div>`),
+    robot: card('robot', 'ロボットアーム', arduino ? `<span class="sub">左の拳 = つかむ、右の拳の強さ = 腕の高さ、右の拳 2 回 = 根元を回す。
+      PC から命令が 1.5 秒届かなくなると、Arduino が自分で止まります。</span>
+      <div class="actions"><button class="${R.running ? '' : 'primary'}" id="robot">${R.running ? '止める' : '動かす'}</button>
+      <span class="note" id="robotst">${R.running ? robotText() : ''}</span></div>${R.error ? errBox(R.error) : ''}`
+      : '<span class="sub">筋電セット(Arduino)をつないだときに使えます。</span>', arduino ? runDot(R.running, R.error) : ''),
+    vrchat: card('vrchat', 'VRChat', `<span class="sub">先に VRChat の「アクションメニュー → オプション → OSC」をオンにしてください。
+      拳 → ジャンプ、食いしばり・右の拳 → 前に歩く、頭の傾き → 向きを変える。BP_Focus などのパラメーターで表情も変えられます(docs/vrchat.md)。</span>
+      <div class="actions"><button class="${V.running ? '' : 'primary'}" id="vrc">${V.running ? '止める' : 'VRChat に送る'}</button>
+      <span class="note" id="vrcst">${V.running ? vrcText() : ''}</span></div>${V.error ? errBox(V.error) : ''}`, runDot(V.running, V.error)),
+    vts: card('vts', 'VTube Studio', `<span class="sub">先に VTube Studio の設定で「VTube Studio API を起動」をオンに(ポート 8001)。初めてのときは VTube Studio の画面で「許可」を押します。
+      BP_FistLeft・BP_Focus などのパラメーターが自動で作られます。ホットキーに BP_PunchLeft などの名前を付けると、拳で表情を出せます(docs/vtubestudio.md)。</span>
+      <div class="actions"><button class="${T.running ? '' : 'primary'}" id="vts">${T.running ? '止める' : 'VTube Studio に送る'}</button>
+      <span class="note" id="vtsst">${T.running ? esc(vtsText()) : ''}</span></div>${T.error ? errBox(T.error) : ''}`, runDot(T.running, T.error)),
+    dev: card('dev', 'Unity・Scratch・Python', `<span class="sub">brainpuppet が動いている間、合図はこのアドレスから流れています。Unity の Brainpuppet の「Url」や、Scratch の「ポート」に入れてください。</span>
+      <div class="copy"><input type="text" readonly value="${esc(ws)}" id="wsurl"><button data-copy="wsurl">コピー</button></div>
+      <div class="note" style="margin-top:6px">Scratch(TurboWarp)はポート ${esc(location.port || 80)}。Unity: docs/unity.md、Scratch: docs/scratch.md、Python: <code>import brainpuppet as bp</code></div>`),
+  };
+  const order = PLAY_ORDER[S.purpose] || PLAY_ORDER.boxing;
   return `<h2>遊ぶ</h2><p class="lead">選ぶと、新しいタブで開きます。このページは開いたままにしておいてください。</p>
-    <div class="grid">
-      <a class="play" href="${box}" target="_blank" rel="noopener"><b>ボクシング</b><span class="sub">${esc(Object.values(S.boxing || {}).filter(Boolean).length)} 個の操作を割り当て済み</span><span class="go">開く →</span></a>
-      <a class="play" href="${pg}" target="_blank" rel="noopener"><b>自由に試す</b><span class="sub">自分の VRM・GLB モデルや、Mixamo の動きを画面にドラッグして試せます</span><span class="go">開く →</span></a>
-      <div class="play"><b>配信用</b><span class="sub">OBS の「ブラウザ」ソースにこのアドレスを貼り、背景の緑をクロマキーで抜いてください</span>
-        <div class="copy"><input type="text" readonly value="${esc(obs)}" id="obsurl"><button id="copy">コピー</button></div></div>
-    </div>${robot}${vrchat}${vtsPanel()}
+    <div class="pgrid">${order.map(id => C[id]).join('')}</div>
     <div class="actions"><button class="big" data-nav="-1">戻る</button></div>`;
 }
 const robotText = () => {
@@ -511,16 +595,6 @@ const vtsText = () => {
   if (!c) return VTS_TEXT.connecting;
   return VTS_TEXT[c.status] + (c.status === 'error' && c.error ? `: ${c.error}` : '');
 };
-function vtsPanel() {
-  const T = S.vts;
-  return `<div class="panel" style="margin-top:12px"><b>VTube Studio</b>
-    <div class="note">Live2D のモデルを動かします。先に VTube Studio の設定で「VTube Studio API を起動」をオンにしてください(ポート 8001)。
-      初めてのときは、VTube Studio の画面に「brainpuppet を許可しますか？」が出るので「許可」を押します。
-      BP_FistLeft・BP_Focus などのパラメーターが自動で作られるので、VTube Studio のパラメーター設定で、モデルの動きにつないでください。
-      ホットキーに BP_PunchLeft などの名前を付けると、拳で表情やアニメーションを出せます(docs/vtubestudio.md)。</div>
-    <div class="actions" style="margin-top:10px"><button class="big ${T.running ? '' : 'primary'}" id="vts">${T.running ? '止める' : 'VTube Studio に送る'}</button>
-      <span class="note" id="vtsst">${T.running ? esc(vtsText()) : ''}</span></div>${T.error ? `<div class="msg err">${esc(T.error)}</div>` : ''}</div>`;
-}
 const vrcText = () => {
   const st = S.robot.status;
   if (!st) return '送っています';
@@ -528,18 +602,18 @@ const vrcText = () => {
   return '送っています';
 };
 bind[4] = m => {
-  m.querySelector('#copy').onclick = async () => {
-    const inp = m.querySelector('#obsurl');
-    try { await navigator.clipboard.writeText(inp.value); m.querySelector('#copy').textContent = 'コピーしました'; }
+  m.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+    const inp = m.querySelector('#' + b.dataset.copy);
+    try { await navigator.clipboard.writeText(inp.value); b.textContent = 'コピーしました'; }
     catch { inp.select(); }
-  };
+  });
   const r = m.querySelector('#robot');
   if (r) r.onclick = () => link.send({ cmd: S.robot.running ? 'robot_stop' : 'robot_start' });
   const v = m.querySelector('#vrc');
   if (v) v.onclick = () => link.send({ cmd: S.vrc.running ? 'vrchat_stop' : 'vrchat_start' });
   const t = m.querySelector('#vts');
   if (t) t.onclick = () => link.send({ cmd: S.vts.running ? 'vts_stop' : 'vts_start' });
-  m.querySelectorAll('a.play').forEach(a => a.onclick = async e => {     // 開く前に最新の設定を保存
+  m.querySelectorAll('a.pcard').forEach(a => a.onclick = async e => {     // 開く前に最新の設定を保存
     e.preventDefault(); await saveConfigs(); setTimeout(() => window.open(a.href, '_blank'), 150);
   });
   bindNav(m);
@@ -569,6 +643,7 @@ function onConnected(m) {
   S.connectErr = m.ok ? '' : m.error || 'つなげませんでした';
   S.calib = null; S.boxing = null; S.play = null; S.emgTest = { phase: null, results: {} };
   S.robot = { running: false, error: '', status: null }; S.vrc = { running: false, error: '' };
+  if (m.ok && m.device?.id !== 'keyboard') S.warmUntil = performance.now() + 6000;   // 最初の数秒は、ふだんの値を覚えている
   if (m.ok) {                                   // この機材で前に決めた割り当てがあれば読み込む
     link.send({ cmd: 'load_config', name: `boxing_${slug()}` });
     link.send({ cmd: 'load_config', name: `playground_${slug()}` });
@@ -595,7 +670,7 @@ link.on('hardware', m => {
   const v = $('vrcst'); if (v && S.vrc.running) v.textContent = vrcText();
   const t = $('vtsst'); if (t && S.vts.running) t.textContent = vtsText();
 });
-setInterval(() => { if ((S.robot.running || S.vrc.running) && S.step === 4) link.send({ cmd: 'hardware_status' }); }, 500);
+setInterval(() => { if ((S.robot.running || S.vrc.running || S.vts.running) && S.step === 4) link.send({ cmd: 'hardware_status' }); }, 500);
 link.on('calibration', m => { S.calib = { done: true, sep: m.result?.separation }; if (S.step === 2) render(); });
 link.on('cue_result', m => {
   const c = m.cues?.[m.cue] || {};
@@ -634,6 +709,16 @@ function frame() {
     el.textContent = on ? `${jp} 握った!` : `${jp} —`; el.style.color = on ? 'var(--ok)' : 'var(--muted)';
   }
   for (const el of document.querySelectorAll('[data-num]')) el.textContent = (+(link.values[el.dataset.num] ?? 0)).toFixed(2);
+  for (const el of document.querySelectorAll('[data-thr]')) {
+    const t = THR[el.dataset.thr];
+    el.style.display = t == null ? 'none' : ''; if (t != null) el.style.left = `${Math.min(99, t * 100)}%`;
+  }
+  const warm = $('warm');
+  if (warm) {
+    const left = Math.ceil((S.warmUntil - performance.now()) / 1000);
+    if (left <= 0) { warm.className = 'msg ok'; warm.textContent = 'ふだんの値を覚えました。握ってみてください。'; S.warmUntil = 0; }
+    else warm.textContent = `腕の力を抜いて、そのままにしてください。ふだんの値を覚えています…あと ${left} 秒`;
+  }
   const chans = link.device?.channels || [];
   for (const c of chans) {
     const e = document.querySelector(`[data-elec="${c.name}"]`);
@@ -643,8 +728,8 @@ function frame() {
     const box = $(id);
     if (!box) return;
     const cs = chans.filter(c => c.kind === kind);
-    box.innerHTML = cs.map(c => `<div class="qrow"><span class="dot ${Q_CLS[c.quality] || ''}"></span>${esc(ELEC_JP[c.name] || c.name)}
-      <span class="note">${Q_TEXT[c.quality] || ''}</span></div>`).join('') || '<span class="note">信号を待っています…</span>';
+    box.innerHTML = cs.map(c => `<div class="qrow"><span class="dot ${Q_CLS[qualityOf(c)] || ''}"></span>${esc(ELEC_JP[c.name] || c.name)}
+      <span class="note">${Q_TEXT[qualityOf(c)] || ''}</span></div>`).join('') || '<span class="note">信号を待っています…</span>';
   };
   q('eegq', 'eeg'); q('emgq', 'emg');
   const adv = $('eegadv');

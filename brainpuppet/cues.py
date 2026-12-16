@@ -235,6 +235,7 @@ class Fist(Detector):
         self.name = f"fist_{side}"
         self.label = {"left": "左の拳を握る", "right": "右の拳を握る"}[side]
         self.help = "前腕の筋電(20Hz 以上)を見ます"
+        self.thr_value = None
 
     @property
     def available(self):
@@ -301,6 +302,9 @@ class Fist(Detector):
         thr = 2 + 5 * (1 - self.sensitivity)
         self.value = float(np.clip((v - base) / (top - base), 0, 1)) if top and top > base * 1.5 \
             else float(np.clip((ratio - 1) / (thr * 3), 0, 1))
+        # 「握った」と判定される高さを、value と同じ 0〜1 の物差しで(ランチャーのメーターの線)
+        self.thr_value = float(np.clip((thr - 1) * base / (top - base), 0, 1)) if top and top > base * 1.5 \
+            else float((thr - 1) / (thr * 3))
         out = []
         if not self.active and ratio > thr:
             self.active = True
@@ -327,6 +331,7 @@ class Fist(Detector):
         top = self.calib.get("max")
         self.value = float(np.clip((v - base) / (top - base), 0, 1)) if top and top > base + 3 * spread \
             else float(np.clip(score / (thr * 3), 0, 1))
+        self.thr_value = float(np.clip(thr * spread / (top - base), 0, 1)) if top and top > base + 3 * spread else 1 / 3
         out = []
         if not self.active and score > thr:
             self.active = True

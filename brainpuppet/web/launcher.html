@@ -97,6 +97,26 @@
   .overlay .p div { height: 100%; width: 0; background: var(--accent); }
   .keys { grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13.5px; }
   .hidden { display: none !important; }
+  .quick { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 0 0 18px; padding: 12px 14px; border-radius: 10px;
+           background: #14222f; border: 1px solid #23435c; }
+  .chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .chip { text-align: left; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: #171d26; border: 1px solid var(--line);
+          display: flex; flex-direction: column; gap: 2px; }
+  .chip span { color: var(--muted); font-size: 12px; }
+  .chip.on { border: 2px solid var(--accent); padding: 9px 11px; background: #15212c; }
+  .msg .detail { margin-top: 6px; font-size: 11.5px; opacity: .7; font-family: ui-monospace, Menlo, monospace; word-break: break-all; }
+  .pgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .pcard { text-align: left; padding: 14px 16px; border-radius: 12px; background: #171d26; border: 1px solid var(--line);
+           display: flex; flex-direction: column; gap: 6px; font-size: 14px; min-width: 0; }
+  .pcard .ph { display: flex; align-items: center; gap: 8px; }
+  .pcard .ph b { font-size: 16px; margin-right: auto; }
+  .pcard .ph .state { color: var(--muted); font-size: 12px; }
+  .pcard .sub { color: var(--muted); font-size: 13px; }
+  .pcard .actions { margin-top: 6px; }
+  a.pcard { color: var(--text); text-decoration: none; }
+  a.pcard:hover { border-color: var(--accent); }
+  .pcard .go { margin-top: auto; color: var(--accent); font-size: 13px; }
+  .lang { margin-left: 8px; font-size: 12px; padding: 3px 10px; }
   @media (max-width: 760px) {
     .layout { grid-template-columns: minmax(0, 1fr); }
     nav.steps { position: static; flex-direction: row; overflow-x: auto; }
@@ -114,6 +134,7 @@
   <header class="top">
     <div class="logo">🧠 brainpuppet<small id="ver"></small></div>
     <div class="pill" id="pill"><span class="dot"></span><span>起動を待っています…</span></div>
+    <button class="lang" id="lang" aria-label="English / 日本語">English</button>
   </header>
   <div id="offline" class="msg err hidden">brainpuppet の本体が動いていません。brainpuppet のアプリ(または <code>brainpuppet start</code>)を起動してから、このページを開き直してください。</div>
   <div class="layout">

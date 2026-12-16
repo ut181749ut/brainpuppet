@@ -410,6 +410,8 @@ class Hub:
                        "channels": self.quality, "busy": self._busy,
                        **({"playback": self.source.info()} if self.source.kind == "playback" else {})},
             "calibrated": self.calibrated,
+            "thresholds": {n: round(d.thr_value, 3) for n, d in (self.cues.detectors.items() if self.cues else [])
+                           if getattr(d, "thr_value", None) is not None},
         })
 
     async def run_async(self, duration: float | None = None, calibrate: bool = False):

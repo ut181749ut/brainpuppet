@@ -20,13 +20,13 @@ English: [README.en.md](https://github.com/ut181749ut/brainpuppet/blob/main/READ
 ## 1 分で試す(機材なしで動きます)
 
 ```bash
-pip install brainpuppet   # 必要なのは numpy だけ
+pip install brainpuppet   # 入るのは numpy と pyserial だけ
 brainpuppet               # ブラウザが開く。「機材なし」を選べば、キーボードで全部の機能を試せます
 ```
 
 `brainpuppet` が見つからないと言われたら(Windows でよくあります)、`python -m brainpuppet` で開けます。最初に `python -m brainpuppet` で起動したときに「`brainpuppet` だけで起動できるようにしますか？」と聞かれるので、Enter を押せば設定されます(あとからでも `python -m brainpuppet setup-path` でできます)。
 
-Muse や OpenBCI を使うときは `pip install "brainpuppet[brainflow]"`、Arduino の筋電セットを使うときは `pip install "brainpuppet[serial]"` で入れてください。
+Muse や OpenBCI を使うときは `pip install "brainpuppet[brainflow]"` で入れてください。
 
 ## 10 行で書く
 
