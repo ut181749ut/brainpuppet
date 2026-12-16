@@ -23,6 +23,8 @@ pip install brainpuppet   # only numpy is required
 brainpuppet               # opens the launcher; pick "機材なし (no device)" to try everything with the keyboard
 ```
 
+If the `brainpuppet` command is not found (common on Windows), run `python -m brainpuppet` instead.
+
 For Muse / OpenBCI use `pip install "brainpuppet[brainflow]"`; for the Arduino EMG kit use `pip install "brainpuppet[serial]"`.
 
 ## Ten lines of Python
