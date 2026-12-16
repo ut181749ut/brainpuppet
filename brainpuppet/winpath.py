@@ -33,14 +33,41 @@ def on_path(d: str) -> bool:
     return _norm(d) in {_norm(p) for p in os.environ.get("PATH", "").split(os.pathsep)}
 
 
-def hint():
-    """python -m brainpuppet で起動したとき、コマンドが使えない状態なら一言知らせる。"""
-    if os.name != "nt":
-        return
+def _home() -> str:
+    return os.environ.get("BRAINPUPPET_HOME") or os.path.join(os.path.expanduser("~"), ".brainpuppet")
+
+
+def hint(ask=None):
+    """python -m brainpuppet で起動したとき、`brainpuppet` コマンドが使えない状態なら、
+    最初の 1 回だけ「使えるようにしますか？」と聞く。端末でないとき(ダブルクリック等)は一言知らせるだけ。"""
+    if os.name != "nt" or sys.prefix != getattr(sys, "base_prefix", sys.prefix):
+        return            # 仮想環境(かんたん起動の .bat など)の中では聞かない
     d = scripts_dir()
-    if d and not on_path(d):
+    if not d or on_path(d):
+        return
+    marker = os.path.join(_home(), "asked_path")
+    interactive = sys.stdin is not None and sys.stdin.isatty() and sys.stdout is not None and sys.stdout.isatty()
+    if os.path.exists(marker) or not interactive:
         print("[brainpuppet] ヒント: `python -m brainpuppet setup-path` を一度実行すると、"
               "次から `brainpuppet` だけで起動できます。", flush=True)
+        return
+    try:
+        os.makedirs(_home(), exist_ok=True)
+        open(marker, "w", encoding="utf-8").write("1")
+    except OSError:
+        pass
+    try:
+        ans = (ask or input)("[brainpuppet] 次から `brainpuppet` と打つだけで起動できるようにしますか？ [Y/n] ")
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return
+    if ans.strip().lower() in ("", "y", "yes", "はい"):
+        try:
+            setup_path()
+        except Exception as e:     # 設定できなくても、起動は続ける
+            print(f"設定できませんでした: {e}\n`python -m brainpuppet setup-path` でもう一度試せます。")
+    else:
+        print("あとで `python -m brainpuppet setup-path` でも設定できます。")
 
 
 def setup_path() -> int:

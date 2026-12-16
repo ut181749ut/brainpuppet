@@ -24,7 +24,7 @@ pip install brainpuppet   # 必要なのは numpy だけ
 brainpuppet               # ブラウザが開く。「機材なし」を選べば、キーボードで全部の機能を試せます
 ```
 
-`brainpuppet` が見つからないと言われたら(Windows でよくあります)、`python -m brainpuppet` で開けます。`python -m brainpuppet setup-path` を一度実行すると、ターミナルを開き直したあとは `brainpuppet` だけで起動できるようになります。
+`brainpuppet` が見つからないと言われたら(Windows でよくあります)、`python -m brainpuppet` で開けます。最初に `python -m brainpuppet` で起動したときに「`brainpuppet` だけで起動できるようにしますか？」と聞かれるので、Enter を押せば設定されます(あとからでも `python -m brainpuppet setup-path` でできます)。
 
 Muse や OpenBCI を使うときは `pip install "brainpuppet[brainflow]"`、Arduino の筋電セットを使うときは `pip install "brainpuppet[serial]"` で入れてください。
 

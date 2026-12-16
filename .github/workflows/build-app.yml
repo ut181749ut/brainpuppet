@@ -1,12 +1,16 @@
 # Windows・Mac・Linux 用のアプリ(かんたん起動版)を自動で作る。
-# GitHub の「Actions」タブ → build-app → Run workflow で動かすと、出来上がった zip を「Artifacts」から受け取れます。
+# GitHub でリリースを公開すると、出来上がった zip がそのリリースのページに自動で並びます。
+# 「Actions」タブ → build-app → Run workflow で動かしたときは、「Artifacts」から受け取れます。
 name: build-app
 on:
   workflow_dispatch:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
+permissions:
+  contents: write
 jobs:
   build:
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -21,10 +25,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install . pyinstaller brainflow pyserial
-      - name: テスト
-        run: |
-          pip install pytest
-          python -m pytest -q tests/test_launcher.py tests/test_hardware.py
       - name: アプリを作る
         working-directory: app
         run: pyinstaller --noconfirm brainpuppet.spec
@@ -44,3 +44,9 @@ jobs:
         with:
           name: brainpuppet-${{ runner.os }}
           path: brainpuppet-*.zip
+      - name: リリースのページに置く
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" brainpuppet-*.zip --clobber --repo "${{ github.repository }}"

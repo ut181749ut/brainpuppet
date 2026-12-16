@@ -30,3 +30,35 @@ def test_setup_path_adds_once(monkeypatch, tmp_path, capsys):
     assert wp.setup_path() == 0                     # 2 回目は足さない
     assert store["Path"][0].count(d) == 1
     assert "もう設定されています" in capsys.readouterr().out
+
+
+def test_first_run_asks_once(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(wp.os, "name", "nt")
+    monkeypatch.setenv("BRAINPUPPET_HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(wp.sys, "base_prefix", wp.sys.prefix)
+    monkeypatch.setattr(wp, "scripts_dir", lambda: str(tmp_path / "Scripts"))
+    monkeypatch.setattr(wp, "on_path", lambda d: False)
+    monkeypatch.setattr(wp.sys.stdin, "isatty", lambda: True, raising=False)
+    monkeypatch.setattr(wp.sys.stdout, "isatty", lambda: True, raising=False)
+    done = []
+    monkeypatch.setattr(wp, "setup_path", lambda: done.append(1) or 0)
+    asked = []
+    wp.hint(ask=lambda q: asked.append(q) or "")      # Enter だけ = はい
+    assert len(asked) == 1 and done == [1]
+    wp.hint(ask=lambda q: asked.append(q) or "")      # 2 回目は聞かない(ヒントだけ)
+    assert len(asked) == 1 and done == [1]
+    assert "setup-path" in capsys.readouterr().out
+
+
+def test_first_run_no(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(wp.os, "name", "nt")
+    monkeypatch.setenv("BRAINPUPPET_HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(wp.sys, "base_prefix", wp.sys.prefix)
+    monkeypatch.setattr(wp, "scripts_dir", lambda: str(tmp_path / "Scripts"))
+    monkeypatch.setattr(wp, "on_path", lambda d: False)
+    monkeypatch.setattr(wp.sys.stdin, "isatty", lambda: True, raising=False)
+    monkeypatch.setattr(wp.sys.stdout, "isatty", lambda: True, raising=False)
+    done = []
+    monkeypatch.setattr(wp, "setup_path", lambda: done.append(1) or 0)
+    wp.hint(ask=lambda q: "n")
+    assert done == [] and "あとで" in capsys.readouterr().out
