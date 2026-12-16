@@ -107,6 +107,8 @@ def main(argv=None):
     p.add_argument("--osc-in", type=int, default=9100, help="外から OSC で合図を受け取るポート(既定 9100。0 で受け取らない)")
     p.set_defaults(fn=lambda a: __import__("brainpuppet.launcher", fromlist=["main"]).main(
         port=a.port, open_browser=not a.no_browser, duration=a.duration, osc_in=a.osc_in or None))
+    p = sub.add_parser("setup-path", help="Windows: `brainpuppet` コマンドが見つからないときに、PATH に追加する")
+    p.set_defaults(fn=lambda a: sys.exit(__import__("brainpuppet.winpath", fromlist=["setup_path"]).setup_path()))
     p = sub.add_parser("run", help="起動して開発用の画面を開く")
     add_common(p)
     p.add_argument("--page", default="", help="開くページ(例: boxing.html)")
