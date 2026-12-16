@@ -74,10 +74,9 @@ app.run()
 
 ## かんたん起動版(コマンドを覚えなくていい)
 
-```bash
-pip install -e .                 # このフォルダで(numpy だけで動きます)
-brainpuppet                      # 何も付けずに起動すると、ブラウザに起動画面が開きます
-```
+**Python を入れていない人**:[リリースのページ](https://github.com/ut181749ut/brainpuppet/releases/latest)から、自分のパソコンに合う zip(Windows / macOS / Linux)をダウンロードして、中の brainpuppet を開くだけです。
+
+**Python を入れている人**:`pip install brainpuppet` のあと `brainpuppet`(または `python -m brainpuppet`)。何も付けずに起動すると、ブラウザに起動画面が開きます。
 
 画面の案内どおりに進めるだけで遊べます。
 
@@ -94,7 +93,7 @@ brainpuppet                      # 何も付けずに起動すると、ブラウ
 
 Python を入れていない人向けに、Windows の .exe / Mac の .app を作れます。
 
-- **GitHub で自動で作る**:リポジトリの「Actions」→ `build-app` → Run workflow。Windows・Mac・Linux の zip ができます(`.github/workflows/build-app.yml`)
+- **GitHub で自動で作る**:リリースを公開すると、Windows・Mac・Linux の zip が自動で作られて、リリースのページに並びます(`.github/workflows/build-app.yml`)
 - **自分の PC で作る**:`pip install . pyinstaller brainflow pyserial` → `cd app` → `pyinstaller brainpuppet.spec` → `app/dist/brainpuppet/`
 
 ※ 署名していないアプリは、最初に開くとき Windows では「PC を保護しました」、Mac では「開発元を確認できない」と出ます
