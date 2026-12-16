@@ -11,8 +11,10 @@
     {"vrchat": "vrc", "param": "Punch", "value": true}            VRChat のアバターのパラメーター(docs/vrchat.md)
     {"vrchat": "vrc", "input": "Jump", "pulse": 0.15}             VRChat の操作(押して 0.15 秒で離す)
     {"vrchat": "vrc", "chat": "集中度 {focus}"}                    VRChat のチャットボックス
+    {"vts": "vts", "param": "BP_FistLeft", "value": "fist_left"}   VTube Studio のパラメーター(docs/vtubestudio.md)
+    {"vts": "vts", "hotkey": "Angry"}                             VTube Studio のホットキー(表情・動き)
     {"call": "関数名"} {"set"} {"add"} {"emit"} {"wait"} {"if"}    ブラウザ版と同じ
-map の行き先: "servo:arduino:1" / "osc:robot:/arm/x" / "digital:arduino:13" / "vrchat:vrc:param:BP_Focus" / 変数名
+map の行き先: "servo:arduino:1" / "osc:robot:/arm/x" / "digital:arduino:13" / "vrchat:vrc:param:BP_Focus" / "vts:vts:param:BP_Focus" / 変数名
 ブラウザ用の反応(play・expression・effect など)は Python では無視されるので、同じファイルで両方を動かせます。
 
 合図が来たら、そのまま送ります。同じ行き先へ送る回数だけ "max_rate_hz"(既定 30 回/秒)でまとめます。
@@ -349,6 +351,8 @@ class Rules:
             return self._send(f"osc:{out}:{r['address']}", lambda o: o.send_osc(r["address"], v), out)
         if "vrchat" in r:
             return self._vrchat(r, ctx)
+        if "vts" in r:
+            return self._vts(r, ctx)
         if "call" in r:
             fn = self.actions.get(r["call"])
             if not fn:
@@ -398,6 +402,19 @@ class Rules:
             return self._send(f"vrc:{out}:chat", lambda o: o.vrc_chat(text), out, force=True)
         return None
 
+    def _vts(self, r, ctx):
+        out = r["vts"]
+        if "param" in r:
+            name = r["param"]
+            v = round(float(self._val(r, 1.0)), 3)
+            return self._send(f"vts:{out}:param:{name}", lambda o: o.vts_param(name, v), out, changed=v)
+        if "hotkey" in r:
+            return self._send(f"vts:{out}:hotkey:{r['hotkey']}", lambda o: o.vts_hotkey(r["hotkey"]), out, force=True)
+        if "expression" in r:
+            on = bool(r.get("active", True))
+            return self._send(f"vts:{out}:expr:{r['expression']}", lambda o: o.vts_expression(r["expression"], on), out, force=True)
+        return None
+
     def _apply(self, to, v):
         if callable(to):
             return to(v)
@@ -416,6 +433,10 @@ class Rules:
             if kind == "input":
                 return self._send(f"vrc:{out}:input:{name}", lambda o: o.vrc_input(name, fv), out, changed=fv)
             return self._send(f"vrc:{out}:param:{name}", lambda o: o.vrc_param(name, fv), out, changed=fv)
+        if parts[0] == "vts" and len(parts) >= 4:         # vts:出力名:param:名前
+            out, name = parts[1], ":".join(parts[3:])
+            fv = round(float(v), 3)
+            return self._send(f"vts:{out}:param:{name}", lambda o: o.vts_param(name, fv), out, changed=fv)
         if parts[0] in ("head", "spine", "hips", "grip", "glow", "expression"):
             return None                         # ブラウザ用
         self.set(to, v)
@@ -498,7 +519,8 @@ class Rules:
             h.rules = None
 
     def status(self):
-        return {"type": "hardware", "outputs": list(self.outputs), "dry_run": self.dry_run, "log": list(self.log)[-12:],
+        conn = {n: {"status": o.status, "error": getattr(o, "error", "")} for n, o in self.outputs.items() if hasattr(o, "status")}
+        return {"type": "hardware", "outputs": list(self.outputs), "connections": conn, "dry_run": self.dry_run, "log": list(self.log)[-12:],
                 "paused": self.paused, "warnings": [w["message"] for w in getattr(self, "warnings", [])], "servos": {k: round(v["pos"], 1) for k, v in self.servos.items() if v["pos"] is not None},
                 "rules": [r["name"] or json.dumps(r["def"].get("when") or r["def"].get("while") or r["def"].get("map"), ensure_ascii=False)
                           for r in self.rules]}

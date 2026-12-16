@@ -173,6 +173,7 @@ class Launcher:
                 return
             await b({"type": "robot", "running": True, "error": ""})
             await b({"type": "vrchat", "running": False, "error": ""})
+            await b({"type": "vts", "running": False, "error": ""})
         elif cmd == "vrchat_start":               # VRChat に送る(どの機材でも使える。VRChat の OSC をオンにしておく)
             await self._robot_stop()
             from .hub import WEB_DIR
@@ -184,9 +185,25 @@ class Launcher:
                 return
             await b({"type": "vrchat", "running": True, "error": ""})
             await b({"type": "robot", "running": False, "error": ""})
+            await b({"type": "vts", "running": False, "error": ""})
         elif cmd == "vrchat_stop":
             await self._robot_stop()
             await b({"type": "vrchat", "running": False, "error": ""})
+        elif cmd == "vts_start":                  # VTube Studio に送る(どの機材でも使える。VTube Studio の API をオンにしておく)
+            await self._robot_stop()
+            from .hub import WEB_DIR
+            from .rules import Rules
+            try:
+                Rules(self.hub, path=os.path.join(WEB_DIR, "configs", "vtubestudio.json"))
+            except Exception as e:
+                await b({"type": "vts", "running": False, "error": f"始められませんでした: {e}"})
+                return
+            await b({"type": "vts", "running": True, "error": ""})
+            await b({"type": "vrchat", "running": False, "error": ""})
+            await b({"type": "robot", "running": False, "error": ""})
+        elif cmd == "vts_stop":
+            await self._robot_stop()
+            await b({"type": "vts", "running": False, "error": ""})
         elif cmd == "robot_stop":
             await self._robot_stop()
             await b({"type": "robot", "running": False, "error": ""})

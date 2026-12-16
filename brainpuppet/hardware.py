@@ -57,6 +57,16 @@ class HardwareOutput:
     def vrc_chat(self, text: str):
         self.send_osc("/chatbox/input", text, True, False)
 
+    # VTube Studio 用(VTubeStudioOutput 以外では何もしない)
+    def vts_param(self, name: str, value):
+        pass
+
+    def vts_hotkey(self, name: str):
+        pass
+
+    def vts_expression(self, file: str, active: bool = True):
+        pass
+
 
 
 class SerialOutput(HardwareOutput):
@@ -203,4 +213,7 @@ def make_output(spec: dict, dry_run=False, name="") -> HardwareOutput:
         return OSCOutput(spec.get("host", "127.0.0.1"), int(spec.get("port", 9000)))
     if kind == "vrchat":
         return VRChatOutput(spec.get("host", "127.0.0.1"), int(spec.get("port", 9000)))
-    raise ValueError(f"知らない出力の種類です: {kind}(serial / osc / vrchat / print)")
+    if kind in ("vtubestudio", "vts"):
+        from .vtubestudio import VTubeStudioOutput
+        return VTubeStudioOutput(spec.get("host", "127.0.0.1"), int(spec.get("port", 8001)))
+    raise ValueError(f"知らない出力の種類です: {kind}(serial / osc / vrchat / vtubestudio / print)")

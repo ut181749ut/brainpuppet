@@ -1,0 +1,20 @@
+{
+  "about": "VTube Studio(Live2D)のモデルを脳波と筋電で動かす(かんたん起動版の「VTube Studio」、または brainpuppet robot --rules この設定)。VTube Studio の設定で「VTube Studio API を起動」をオンにしてください。docs/vtubestudio.md",
+  "outputs": {"vts": {"type": "vtubestudio", "host": "127.0.0.1", "port": 8001}},
+  "safety": {"watchdog": 1.0, "heartbeat": null, "max_speed": null},
+  "rules": [
+    {"name": "左の拳の強さ → BP_FistLeft", "optional": true, "map": {"value": "fist_left", "to": "vts:vts:param:BP_FistLeft"}},
+    {"name": "右の拳の強さ → BP_FistRight", "optional": true, "map": {"value": "fist_right", "to": "vts:vts:param:BP_FistRight"}},
+    {"name": "集中度 → BP_Focus", "optional": true, "map": {"value": "focus", "to": "vts:vts:param:BP_Focus"}},
+    {"name": "リラックス度 → BP_Relax", "optional": true, "map": {"value": "relax", "to": "vts:vts:param:BP_Relax"}},
+    {"name": "食いしばり → BP_Clench", "optional": true, "while": {"cue": "clench"},
+     "start": [{"vts": "vts", "param": "BP_Clench", "value": 1}],
+     "end": [{"vts": "vts", "param": "BP_Clench", "value": 0}]},
+    {"name": "左の拳を握る → ホットキー「BP_PunchLeft」", "optional": true, "when": {"cue": "fist_left"},
+     "do": [{"vts": "vts", "hotkey": "BP_PunchLeft"}]},
+    {"name": "右の拳を握る → ホットキー「BP_PunchRight」", "optional": true, "when": {"cue": "fist_right"},
+     "do": [{"vts": "vts", "hotkey": "BP_PunchRight"}]},
+    {"name": "まばたき 2 回 → ホットキー「BP_Blink2」", "optional": true, "when": {"cue": "blink", "count": 2, "within": 1.0},
+     "do": [{"vts": "vts", "hotkey": "BP_Blink2"}]}
+  ]
+}

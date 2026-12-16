@@ -54,7 +54,10 @@ app.run()
 | 機材なし(ダミー+キーボード) | ブラウザの 3D キャラ(three.js、Mixamo のモーション) |
 | 筋電セット(Arduino + 筋電センサー、1 個から) | ボクシングのデモゲーム |
 | Muse 2 / Muse S(脳波・まばたき・食いしばり・頭の傾き) | VRChat(OSC でアバターのパラメーター・入力・チャット) |
-| OpenBCI Cyton(脳波 + 筋電) | Arduino のサーボ(ロボットアーム) |
+| OpenBCI Cyton(脳波 + 筋電) | VTube Studio(Live2D のパラメーター・ホットキー)→ [docs/vtubestudio.md](https://github.com/ut181749ut/brainpuppet/blob/main/docs/vtubestudio.md) |
+| | Arduino のサーボ(ロボットアーム) |
+| | Unity(C# 1 ファイル)→ [docs/unity.md](https://github.com/ut181749ut/brainpuppet/blob/main/docs/unity.md) |
+| | Scratch(TurboWarp の拡張機能)→ [docs/scratch.md](https://github.com/ut181749ut/brainpuppet/blob/main/docs/scratch.md) |
 | LSL で流れてくる信号(ほかの計測ソフト) | OSC・シリアルで、ほかのアプリや機器へ |
 | 外のアプリや BCI からの合図(WebSocket / OSC) | あなたの Python コード(`@app.on`) |
 

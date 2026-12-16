@@ -17,6 +17,11 @@ mimetypes.add_type("model/gltf-binary", ".vrm")
 mimetypes.add_type("text/javascript", ".js")
 
 
+# 合図を「見るだけ」なら、よそのサイトからもつながってよいところ(送ってきた命令は無視する)。
+# TurboWarp(Scratch の改良版エディタ)の拡張機能から、合図を受け取れるようにするため。
+READONLY_ORIGINS = {"turbowarp.org", "www.turbowarp.org", "studio.penguinmod.com", "penguinmod.com"}
+
+
 def _frame(payload: bytes, opcode: int = 0x1) -> bytes:
     n = len(payload)
     head = bytes([0x80 | opcode])
@@ -119,7 +124,9 @@ class WebServer:
         # ブラウザで開いた「よそのサイト」からはつながせない(勝手にロボットを動かされないように)。
         # Origin なし(ブラウザ以外のプログラム)と、この PC で開いたページ(localhost)はつながる。
         origin = headers.get("origin", "")
-        if origin and urlparse(origin).hostname not in ("localhost", "127.0.0.1", "::1"):
+        host = urlparse(origin).hostname if origin else None
+        readonly = bool(origin) and urlparse(origin).scheme == "https" and host in READONLY_ORIGINS
+        if origin and host not in ("localhost", "127.0.0.1", "::1") and not readonly:
             writer.write(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
             await writer.drain()
             writer.close()
@@ -147,7 +154,7 @@ class WebServer:
                     break
                 if opcode == 0x9:
                     writer.write(_frame(bytes(data), 0xA))
-                elif opcode == 0x1 and self.on_message:
+                elif opcode == 0x1 and self.on_message and not readonly:
                     try:
                         self.on_message(data.decode("utf-8", "replace"))
                     except Exception as e:  # pragma: no cover

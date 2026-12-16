@@ -1,0 +1,27 @@
+name: この機材で動いた / Works with my device
+description: 試した機材の報告(動いた・動かなかった、どちらでも助かります)
+labels: [device-report]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: 機材 / Device
+      placeholder: "例: Muse S (Gen 2)、MyoWare 2.0 + Arduino UNO R4"
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: 結果 / Result
+      options: [動いた / Works, 一部動いた / Partly, 動かなかった / Doesn't work]
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 気づいたこと / Notes
+      description: どの合図が反応したか、感度の設定、つまずいたところ など
+  - type: input
+    id: version
+    attributes:
+      label: brainpuppet の版 / Version

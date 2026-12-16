@@ -1,10 +1,12 @@
 # Copyright 2026 大川. SPDX-License-Identifier: Apache-2.0
 """外から届く合図(OSC / WebSocket)、正確性、WebSocket の接続元の制限、機材の追加。"""
 import asyncio
+import json
 import os
 import pathlib
 import socket
 import sys
+import time
 
 import pytest
 
@@ -112,17 +114,39 @@ def _ws_handshake(port, origin):
     return line
 
 
+def _readonly_check(port):
+    """TurboWarp から cue を送っても、合図にならないこと。"""
+    import os as _os
+    s = socket.create_connection(("127.0.0.1", port), timeout=3)
+    s.sendall(("GET /ws HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+               "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n"
+               "Origin: https://turbowarp.org\r\n\r\n").encode())
+    s.recv(200)
+    body = json.dumps({"cmd": "cue", "name": "hacked"}).encode()
+    mask = _os.urandom(4)
+    s.sendall(bytes([0x81, 0x80 | len(body)]) + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(body)))
+    time.sleep(0.5)
+    s.close()
+    return True
+
+
 def test_websocket_rejects_other_sites():
     res = {}
 
     async def script(hub):
         port = hub.server.port
         loop = asyncio.get_running_loop()
-        for o in ("https://evil.example.com", "http://localhost:8765", "http://127.0.0.1:9999", None, "null"):
+        for o in ("https://evil.example.com", "http://localhost:8765", "http://127.0.0.1:9999", None, "null",
+                  "https://turbowarp.org", "http://turbowarp.org", "https://turbowarp.org.evil.example"):
             res[o] = await loop.run_in_executor(None, _ws_handshake, port, o)
-    run(script)
+        # TurboWarp からは「見るだけ」: 合図は届くが、送った命令は無視される
+        hub._ro = await loop.run_in_executor(None, _readonly_check, port)
+    hub, events, _ = run(script)
+    assert not any(e["name"] == "hacked" for e in events)
     assert "403" in res["https://evil.example.com"] and "403" in res["null"]
-    assert all("101" in res[o] for o in ("http://localhost:8765", "http://127.0.0.1:9999", None))
+    assert all("101" in res[o] for o in ("http://localhost:8765", "http://127.0.0.1:9999", None, "https://turbowarp.org"))
+    assert "403" in res["http://turbowarp.org"] and "403" in res["https://turbowarp.org.evil.example"]
+    assert hub._ro is True
 
 
 def test_py_source_from_example_and_register(monkeypatch):

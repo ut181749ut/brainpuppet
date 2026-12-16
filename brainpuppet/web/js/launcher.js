@@ -16,6 +16,7 @@ const S = {
   connecting: false, connected: null, connectErr: '', calib: null, tab: 'boxing',
   boxing: null, play: null, saved: {}, robot: { running: false, error: '', status: null },
   vrc: { running: false, error: '' },
+  vts: { running: false, error: '' },
   emgTest: { phase: null, results: {} }, cueMsg: null, cueName: '', cueReps: 8,
 };
 
@@ -493,7 +494,7 @@ function stepPlay() {
       <a class="play" href="${pg}" target="_blank" rel="noopener"><b>自由に試す</b><span class="sub">自分の VRM・GLB モデルや、Mixamo の動きを画面にドラッグして試せます</span><span class="go">開く →</span></a>
       <div class="play"><b>配信用</b><span class="sub">OBS の「ブラウザ」ソースにこのアドレスを貼り、背景の緑をクロマキーで抜いてください</span>
         <div class="copy"><input type="text" readonly value="${esc(obs)}" id="obsurl"><button id="copy">コピー</button></div></div>
-    </div>${robot}${vrchat}
+    </div>${robot}${vrchat}${vtsPanel()}
     <div class="actions"><button class="big" data-nav="-1">戻る</button></div>`;
 }
 const robotText = () => {
@@ -503,6 +504,23 @@ const robotText = () => {
   const sv = Object.entries(st.servos || {}).map(([k, v]) => `${k.split(':').pop()}番 ${Math.round(v)}°`).join('、');
   return `動いています ${sv}`;
 };
+const VTS_TEXT = { connecting: 'VTube Studio につないでいます…', waiting_allow: 'VTube Studio の画面に出ている「許可」を押してください',
+  ready: 'つながりました。送っています', error: 'つながりません', off: '止まっています' };
+const vtsText = () => {
+  const c = (S.robot.status && S.robot.status.connections || {}).vts;
+  if (!c) return VTS_TEXT.connecting;
+  return VTS_TEXT[c.status] + (c.status === 'error' && c.error ? `: ${c.error}` : '');
+};
+function vtsPanel() {
+  const T = S.vts;
+  return `<div class="panel" style="margin-top:12px"><b>VTube Studio</b>
+    <div class="note">Live2D のモデルを動かします。先に VTube Studio の設定で「VTube Studio API を起動」をオンにしてください(ポート 8001)。
+      初めてのときは、VTube Studio の画面に「brainpuppet を許可しますか？」が出るので「許可」を押します。
+      BP_FistLeft・BP_Focus などのパラメーターが自動で作られるので、VTube Studio のパラメーター設定で、モデルの動きにつないでください。
+      ホットキーに BP_PunchLeft などの名前を付けると、拳で表情やアニメーションを出せます(docs/vtubestudio.md)。</div>
+    <div class="actions" style="margin-top:10px"><button class="big ${T.running ? '' : 'primary'}" id="vts">${T.running ? '止める' : 'VTube Studio に送る'}</button>
+      <span class="note" id="vtsst">${T.running ? esc(vtsText()) : ''}</span></div>${T.error ? `<div class="msg err">${esc(T.error)}</div>` : ''}</div>`;
+}
 const vrcText = () => {
   const st = S.robot.status;
   if (!st) return '送っています';
@@ -519,6 +537,8 @@ bind[4] = m => {
   if (r) r.onclick = () => link.send({ cmd: S.robot.running ? 'robot_stop' : 'robot_start' });
   const v = m.querySelector('#vrc');
   if (v) v.onclick = () => link.send({ cmd: S.vrc.running ? 'vrchat_stop' : 'vrchat_start' });
+  const t = m.querySelector('#vts');
+  if (t) t.onclick = () => link.send({ cmd: S.vts.running ? 'vts_stop' : 'vts_start' });
   m.querySelectorAll('a.play').forEach(a => a.onclick = async e => {     // 開く前に最新の設定を保存
     e.preventDefault(); await saveConfigs(); setTimeout(() => window.open(a.href, '_blank'), 150);
   });
@@ -567,11 +587,13 @@ link.on('saved', m => { S.saved[m.name] = m.url; if (S.step === 4) render(); });
 link.on('hello', () => { if (S.step !== 3 || S.tab === 'custom') render(); });
 link.on('cues', () => { if (S.step === 3 || S.step === 1) render(); });
 link.on('robot', m => { S.robot.running = m.running; S.robot.error = m.error; S.robot.status = null; if (S.step === 4) render(); });
+link.on('vts', m => { S.vts.running = m.running; S.vts.error = m.error; S.robot.status = null; if (S.step === 4) render(); });
 link.on('vrchat', m => { S.vrc.running = m.running; S.vrc.error = m.error; S.robot.status = null; if (S.step === 4) render(); });
 link.on('hardware', m => {
   S.robot.status = m;
   const r = $('robotst'); if (r && S.robot.running) r.textContent = robotText();
   const v = $('vrcst'); if (v && S.vrc.running) v.textContent = vrcText();
+  const t = $('vtsst'); if (t && S.vts.running) t.textContent = vtsText();
 });
 setInterval(() => { if ((S.robot.running || S.vrc.running) && S.step === 4) link.send({ cmd: 'hardware_status' }); }, 500);
 link.on('calibration', m => { S.calib = { done: true, sep: m.result?.separation }; if (S.step === 2) render(); });

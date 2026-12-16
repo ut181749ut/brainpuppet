@@ -1,0 +1,31 @@
+name: 不具合の報告 / Bug report
+description: 動かない・止まる・おかしい
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 何が起きましたか / What happened
+      description: 出たメッセージがあれば、そのまま貼ってください
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: どうすると起きますか / Steps
+      placeholder: "1. brainpuppet を起動\n2. 筋電セットを選ぶ\n3. ..."
+  - type: input
+    id: version
+    attributes:
+      label: brainpuppet の版 / Version
+      description: "`python -m brainpuppet --version` で出ます"
+  - type: dropdown
+    id: os
+    attributes:
+      label: OS
+      options: [Windows, Mac, Linux, その他]
+  - type: input
+    id: device
+    attributes:
+      label: 使った機材 / Device
+      placeholder: 機材なし / Muse 2 / OpenBCI Cyton / Arduino + Grove EMG ...

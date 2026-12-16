@@ -53,7 +53,10 @@ app.run()
 | No device (dummy signal + keyboard) | 3D character in the browser (three.js, Mixamo motions) |
 | EMG kit (Arduino + EMG sensors, from one sensor) | Boxing demo game |
 | Muse 2 / Muse S (EEG, blinks, jaw clench, head tilt) | VRChat (avatar parameters, input and chatbox over OSC) |
-| OpenBCI Cyton (EEG + EMG) | Arduino servos (robot arm) |
+| OpenBCI Cyton (EEG + EMG) | VTube Studio (Live2D parameters and hotkeys) |
+| | Arduino servos (robot arm) |
+| | Unity (one C# file) |
+| | Scratch (TurboWarp extension) |
 | Any LSL stream (other recording software) | Other apps and devices over OSC / serial |
 | Cues from other apps or BCIs (WebSocket / OSC) | Your own Python code (`@app.on`) |
 
