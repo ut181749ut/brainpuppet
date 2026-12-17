@@ -1,7 +1,7 @@
 __pycache__/
 *.egg-info/
-build/
-dist/
+/build/
+/dist/
 .pytest_cache/
 brain.json
 

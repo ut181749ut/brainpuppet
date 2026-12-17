@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "brainpuppet"
-version = "0.8.8"
+version = "0.8.9"
 authors = [{ name = "ut181749ut" }]
 description = "脳波と筋電で、ゲーム・3D キャラ・VRChat・ロボットを動かす Python ライブラリ"
 readme = "README.md"
