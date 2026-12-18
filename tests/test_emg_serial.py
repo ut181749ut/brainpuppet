@@ -52,6 +52,9 @@ class FakeArduino:
         return int(np.clip(v, 0, 1023))
 
     def _send(self):
+        # 本物の Arduino はポートを開くと再起動してから話し始める。
+        # pyserial は開くときに受信済みの分を捨てるので、開かれるまで少し待つ
+        time.sleep(0.5)
         if self.hello:
             os.write(self.master, f"BP EMG 2 {self.fs} {'raw' if self.kind == 'raw' else 'env'}\r\n".encode())
         t0, n = time.monotonic(), 0

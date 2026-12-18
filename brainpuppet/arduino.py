@@ -102,6 +102,7 @@ class ArduinoEMGSource(Source):
     def start(self):
         self.status = "connecting"
         self._run = True
+        self._last_data = time.monotonic()    # ポートを開く前に read() が呼ばれても「何も届かない」としない
         self._thread = threading.Thread(target=self._reader, daemon=True)
         self._thread.start()
 
