@@ -210,6 +210,18 @@ class CustomCues:
             hub.source.follow(None)
             hub._busy = None
 
+    @staticmethod
+    def _change(X, y, g, k):
+        """合図 k のときの、同じ回の「何もしない」からの変わり方の平均"""
+        diffs = []
+        for gg in np.unique(g[y == k]):
+            rest = X[(y == 0) & (g == gg)]
+            if len(rest):
+                diffs.append(X[(y == k) & (g == gg)].mean(axis=0) - rest.mean(axis=0))
+        if diffs:
+            return np.mean(diffs, axis=0)
+        return X[y == k].mean(axis=0) - X[y == 0].mean(axis=0)
+
     def delete(self, name):
         if name not in self.cues:
             return False
@@ -255,15 +267,16 @@ class CustomCues:
                     warns.append(f"ふだんの状態と区別しにくいです({rates[i, j] * 100:.0f}% を見逃し)")
                 elif other != "rest" and mix >= 0.2:
                     warns.append(f"「{self.cues[other].get('label', other)}」と間違えやすいです({mix * 100:.0f}%)")
-            # 「ふだん」からの変わり方が似ているか(向きの近さ)
-            mi = X[y == i].mean(axis=0) - X[y == 0].mean(axis=0)
+            # 「ふだん」からの変わり方が似ているか(向きの近さ)。
+            # 合図ごとに録った時間が違うので、同じ回の「何もしない」との差で比べる(時間がたって状態が変わっても似ていると分かる)
+            mi = self._change(X, y, g, i)
             for j, other in enumerate(classes[1:], start=1):
                 if j == i or any(f"「{self.cues[other].get('label', other)}」" in w for w in warns):
                     continue
-                mj = X[y == j].mean(axis=0) - X[y == 0].mean(axis=0)
+                mj = self._change(X, y, g, j)
                 cos = float(mi @ mj / (np.linalg.norm(mi) * np.linalg.norm(mj) + 1e-9))
                 ratio = float(np.linalg.norm(mi) / (np.linalg.norm(mj) + 1e-9))
-                if cos > 0.85 and 0.6 < ratio < 1.6:
+                if cos > 0.7 and 0.6 < ratio < 1.6:             # 録るたびの揺れで、同じ動きでも 0.8 前後になる
                     warns.append(f"「{self.cues[other].get('label', other)}」と動きがよく似ています(似ている度 {cos * 100:.0f}%)")
             for k in c.get("similar_builtin", []):
                 warns.append(f"最初から入っている「{BUILTIN[k]}」とほぼ同じ動きです(そちらを使えば録らなくて済みます)")
