@@ -10,13 +10,15 @@ brainpuppet の合図(握った・まばたき など)で、Scratch のスプラ
 1. brainpuppet を起動する(かんたん起動版でも `brainpuppet` でも。機材なしでも試せます)
 2. https://turbowarp.org を開く
 3. 左下の「拡張機能を追加」→「カスタム拡張機能」
-4. 「URL」に次を入れる(または「ファイル」で `integrations/scratch/brainpuppet.js` を選ぶ)
+4. 「ファイル」で `integrations/scratch/brainpuppet.js` を選ぶ(または「テキスト」に中身を貼り付ける)。
+   ファイルはここからダウンロードできます(ページを開いて右クリック→名前を付けて保存):
 
    ```
    https://raw.githubusercontent.com/ut181749ut/brainpuppet/main/integrations/scratch/brainpuppet.js
    ```
 
-5. **「サンドボックスなしで実行」にチェック**を入れて「読み込む」
+   ※「URL」で読み込むと、TurboWarp の決まりでサンドボックスの中で動くため、この拡張機能は使えません
+5. **「サンドボックスなしで実行する」にチェック**を入れて「読み込む」
 6. ブラウザが「ローカルネットワークへのアクセス」を聞いてきたら「許可」
 
 ## ブロック
