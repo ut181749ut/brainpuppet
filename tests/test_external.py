@@ -168,3 +168,26 @@ def test_py_source_from_example_and_register(monkeypatch):
     hub.run(duration=6.5)
     assert events.count("fist_left") >= 2 and "fist_right" not in events, events
     assert not hub.cues.describe()["blink"]["available"]             # 脳波のない機材なので
+
+
+def _http_with_host(port, host):
+    s = socket.create_connection(("127.0.0.1", port), timeout=3)
+    s.sendall(f"GET /launcher.html HTTP/1.1\r\nHost: {host}\r\n\r\n".encode())
+    data = s.recv(200).decode(errors="replace")
+    s.close()
+    return data.split("\r\n", 1)[0]
+
+
+def test_rejects_dns_rebinding_hosts():
+    """127.0.0.1 で待っているときは、Host が localhost 以外のアクセスを断る(DNS リバインディング対策)"""
+    res = {}
+
+    async def script(hub):
+        port = hub.server.port
+        loop = asyncio.get_running_loop()
+        for h in ("evil.example.com", f"evil.example.com:{port}", f"localhost:{port}", f"127.0.0.1:{port}", f"[::1]:{port}"):
+            res[h] = await loop.run_in_executor(None, _http_with_host, port, h)
+    hub, _, _ = run(script)
+    port = hub.server.port
+    assert "403" in res["evil.example.com"] and "403" in res[f"evil.example.com:{port}"]
+    assert all("200" in res[h] for h in (f"localhost:{port}", f"127.0.0.1:{port}", f"[::1]:{port}"))

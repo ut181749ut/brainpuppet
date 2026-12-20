@@ -39,7 +39,7 @@ export class DebugPanel {
     // キャリブレーション
     const cb = el('div');
     cb.innerHTML = `<div class="muted" id="cal-state">まだです(しばらくは直近 60 秒と比べた値になります)</div>
-      <div class="row"><button class="primary" data-a="full">キャリブレーション(約30秒〜)</button><button data-a="quick">短く(約15秒)</button></div>`;
+      <div class="row"><button class="primary" data-a="full">キャリブレーション(約30〜45秒)</button><button data-a="quick">短く(約15〜30秒)</button></div>`;
     cb.querySelector('[data-a=full]').onclick = () => link.calibrate(false);
     cb.querySelector('[data-a=quick]').onclick = () => link.calibrate(true);
     this.calState = cb.querySelector('#cal-state');

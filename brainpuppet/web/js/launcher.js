@@ -56,7 +56,7 @@ function friendly(err, dev = S.sel) {
     [/BrainFlow が入っていません|brainflow/i, '脳波計とやり取りする部品(BrainFlow)が入っていません。ターミナルで pip install brainflow を実行してから、brainpuppet を起動し直してください。'],
     [/BOARD_NOT_READY|UNABLE_TO_OPEN_PORT|Timeout|timed out|BOARD_NOT_CREATED/i,
       '機材が見つかりませんでした。電源が入っているか、Bluetooth がオンか、スマホのアプリとつながっていないかを確かめて、もう一度「つなぐ」を押してください。'],
-    [/データが届いて|no_data/i, 'つながりましたが、データが届いていません。Arduino に brainpuppet_emg のプログラムが書き込まれているか、ケーブルがしっかり挿さっているかを確かめてください。'],
+    [/データが届いて|no_data/i, 'つながりましたが、データが届いていません。Arduino に brainpuppet_emg のプログラム(GitHub の examples/arduino/brainpuppet_emg)が書き込まれているか、ケーブルがしっかり挿さっているかを確かめてください。'],
     [/ポートを選んで/, 'ポートを選んでから「つなぐ」を押してください。見つからなければ USB を挿し直して「探し直す」。'],
   ];
   const hit = rules.find(([re]) => re.test(e));
@@ -376,7 +376,11 @@ function stepCalib() {
   if (hasEmg() || hasEeg()) steps.push(hasEeg() ? 'リラックス(ぼんやり画面を見る)' : '腕の力を抜く');
   if (hasEeg()) steps.push('集中(頭の中で引き算)');
   if (hasAcc()) steps.push('頭を左に傾ける');
-  if (hasEmg()) steps.push('左の拳を握る', '右の拳を握る');
+  if (hasEmg()) for (const n of ['fist_left', 'fist_right']) if (armUsed(n)) steps.push(n === 'fist_left' ? '左の拳を握る' : '右の拳を握る');
+  // かかる時間(hub.calibrate と同じ数え方: 準備 3 秒 + 力を抜く + 集中 + 傾き 4 秒 + 拳 3 秒ずつ)
+  const arms = hasEmg() ? ['fist_left', 'fist_right'].filter(armUsed).length : 0;
+  const secs = n => 3 + n + (hasEeg() ? n : 0) + (hasAcc() ? 4 : 0) + 3 * arms;
+  const round5 = x => Math.round(x / 5) * 5;
   const c = S.calib;
   const state = c?.done ? `<div class="msg ok">調整しました。${c.sep != null ? `集中したときとの差: ${(+c.sep).toFixed(2)}(大きいほど、集中度がはっきり動きます)` : ''}</div>`
     : link.calibrated ? `<div class="msg info">前回この機材で調整した結果を使っています。付け直したときや、日が変わったときはやり直すのがおすすめです。</div>` : '';
@@ -384,8 +388,8 @@ function stepCalib() {
     <p class="lead">あなたのふだんの状態と、合図を出したときの違いを覚えます。画面の案内どおりにしてください。</p>
     <div class="panel"><b>やること</b><ol style="margin:6px 0 0;padding-left:22px">${steps.map(s => `<li>${s}</li>`).join('')}</ol></div>
     ${state}
-    <div class="actions"><button class="big primary" id="cal">調整を始める(約 ${hasEeg() ? 30 : 20} 秒)</button>
-      <button class="big" id="calq">短く(約 15 秒)</button></div>${nav(link.calibrated || c?.done ? '次へ' : 'あとでやる')}`;
+    <div class="actions"><button class="big primary" id="cal">${LANG === 'en' ? `Start calibration (~${round5(secs(15))} s)` : `調整を始める(約 ${round5(secs(15))} 秒)`}</button>
+      <button class="big" id="calq">${LANG === 'en' ? `Quick (~${round5(secs(7))} s)` : `短く(約 ${round5(secs(7))} 秒)`}</button></div>${nav(link.calibrated || c?.done ? '次へ' : 'あとでやる')}`;
 }
 bind[2] = m => {
   m.querySelector('#cal').onclick = () => link.calibrate(false);

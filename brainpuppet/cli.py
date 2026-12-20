@@ -92,7 +92,7 @@ def cmd_devices(a):
         print(f"  {k:28s} {v}")
     print("Arduino の筋電セット: --board arduino:COM3(Linux / Mac は arduino:/dev/ttyACM0 など)")
     print("  脳波計なし。腕の筋電 2ch(A0=左, A1=右)だけ。まばたき・食いしばり・集中度などは使えません")
-    print("  スケッチ: examples/arduino/brainpuppet_emg/brainpuppet_emg.ino")
+    print("  スケッチ: https://github.com/ut181749ut/brainpuppet/tree/main/examples/arduino/brainpuppet_emg")
     print("録画の再生: --board replay:ファイル名.npz")
 
 

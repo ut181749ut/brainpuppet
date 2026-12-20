@@ -12,6 +12,8 @@
 from __future__ import annotations
 
 import asyncio
+import sys
+import errno
 import json
 import os
 import time
@@ -47,6 +49,15 @@ RESERVED_VALUES = {"focus", "relax", "blink", "clench", "eyes_closed", "tilt", "
 def _valid_name(name) -> bool:
     """合図や値の名前として使えるか(1〜64 文字。日本語も可。空白・記号の一部は不可)。"""
     return isinstance(name, str) and 0 < len(name) <= 64 and not any(c in name for c in ' \t\n\r"\'<>&/\\')
+
+
+
+class PortInUseError(OSError):
+    """画面用のポートが、ほかのプログラム(たいていは、もう動いている brainpuppet)に使われている"""
+    def __init__(self, port: int):
+        self.port = port
+        super().__init__(f"ポート {port} はもう使われています。brainpuppet(ランチャーやほかのプログラム)がもう動いていませんか? "
+                         f"それを閉じてからやり直すか、--port {port + 1}(Python なら port={port + 1})のように別の番号を指定してください。")
 
 
 class Hub:
@@ -415,7 +426,12 @@ class Hub:
         })
 
     async def run_async(self, duration: float | None = None, calibrate: bool = False):
-        await self.server.start()
+        try:
+            await self.server.start()
+        except OSError as e:
+            if e.errno in (errno.EADDRINUSE, getattr(errno, "WSAEADDRINUSE", -1), 10048):
+                raise PortInUseError(self.server.port) from None
+            raise
         await self._start_osc_in()
         url = f"http://localhost:{self.server.port}/{self.page}"
         if self.verbose:
@@ -474,3 +490,6 @@ class Hub:
             asyncio.run(self.run_async(duration, calibrate))
         except KeyboardInterrupt:
             print("\n[終了]")
+        except PortInUseError as e:
+            print(f"[エラー] {e}", file=sys.stderr)
+            raise SystemExit(1) from None

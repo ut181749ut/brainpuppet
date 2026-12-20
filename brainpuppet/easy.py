@@ -25,7 +25,7 @@ import asyncio
 import inspect
 import os
 
-from .hub import Hub
+from .hub import Hub, PortInUseError
 
 
 def _find_device():
@@ -57,6 +57,9 @@ class App:
                        custom_file=os.path.join(folder, "custom_cues.json"))
         self._teach: list[tuple[str, int, bool]] = []
         print(f"[brainpuppet] 機材: {src.name}" + ("(機材なし。キーボードで試せます)" if slug == "keyboard" else ""))
+        if slug == "keyboard" and not browser:
+            print(f"[brainpuppet] キーボードで試すには、ブラウザで http://localhost:{port}/ を開いて "
+                  f"F(左の拳)・J(右の拳)・Space(食いしばり)などを押してください")
 
     # ---- 合図を受け取る ----
     def on(self, name: str):
@@ -86,6 +89,9 @@ class App:
             asyncio.run(self._main(seconds))
         except KeyboardInterrupt:
             print("\n[brainpuppet] 終わりました")
+        except PortInUseError as e:
+            print(f"[brainpuppet] {e}")
+            raise SystemExit(1) from None
 
     async def _main(self, seconds):
         hub = self.hub
@@ -95,6 +101,9 @@ class App:
         if todo:
             while hub.eeg.last(2.0) is None and not task.done():
                 await asyncio.sleep(0.2)
+            if task.done():
+                await task                  # 起動できなかった(ポートが使われている など)。理由はそこで出る
+                return
             await asyncio.sleep(2)
             hub.say_prompts = True
             for name, reps in todo:

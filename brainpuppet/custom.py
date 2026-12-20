@@ -195,10 +195,31 @@ class CustomCues:
             self._phase = None
             # 最初から入っている合図とほぼ同じか
             similar = [k for k in BUILTIN if sum(k in s for s in seen_per_rep) >= 0.6 * reps]
+            # 覚えられなかったときに元へ戻せるよう、前の状態をとっておく
+            before_data = {k: list(v) for k, v in self.data.items()}
+            before_cue = self.cues.get(name)
             self._add(store, replace=name)
             self.cues[name] = {"label": label or name, "sensitivity": self.cues.get(name, {}).get("sensitivity", 0.5),
                                "reps": reps, "similar_builtin": similar}
-            result = self._train(report=True, new=name)
+            if not any(y == name for y in self.data["y"]):
+                result = {"ok": False, "error": "合図のデータが録れませんでした(信号が届いていないかもしれません)"}
+            else:
+                result = self._train(report=True, new=name)
+            if not result.get("ok"):
+                # 中途半端な合図を残さない(残すと、次に起動したとき「覚えている」とみなされてしまう)
+                self.data = before_data
+                if before_cue is None:
+                    self.cues.pop(name, None)
+                else:
+                    self.cues[name] = before_cue
+                if self.cues:
+                    self._train(report=False)
+                else:
+                    self.model = None
+                await hub.broadcast({"type": "prompt", "step": "done", "text": "", "progress": 1})
+                await hub.broadcast({"type": "cue_result", **result})
+                await hub.emit("cue_recording_end", source="system", cue=name)
+                return result
             self.save()
             await hub.broadcast({"type": "prompt", "step": "done", "text": "", "progress": 1})
             await hub.broadcast({"type": "cue_result", **result})

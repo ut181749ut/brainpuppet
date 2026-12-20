@@ -105,7 +105,7 @@ Python を入れていない人向けに、Windows の .exe / Mac の .app を�
 ## インストールと起動(コマンドで使う)
 
 ```bash
-pip install -e .                 # このフォルダで(numpy だけで動きます)
+pip install -e .                 # このフォルダで(入るのは numpy と pyserial だけ)
 pip install brainflow            # 実機を使うとき
 
 brainpuppet run                  # 内蔵ダミーで起動(デバイス不要)。ブラウザが開きます
@@ -425,7 +425,6 @@ brainpuppet/            Python 側
     models/body.glb     同梱の全身モデル
 tests/                  テスト(pytest と node tests/js/bindings.test.mjs)
 app/                    配布用アプリを作る設定(PyInstaller)
-sales/                  筋電セットの部品リスト、BOOTH の商品ページの下書き
 docs/                   外から合図を送る方法、新しい機材を足す方法、VRChat
 ```
 

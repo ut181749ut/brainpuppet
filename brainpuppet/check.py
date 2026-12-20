@@ -84,5 +84,7 @@ def missing_cues(config: dict, cues: dict, has_eeg: bool = True) -> list[dict]:
 
 def check_hub(config: dict, hub) -> list[dict]:
     """Hub につないだ機材で点検する。"""
+    if getattr(hub.source, "kind", "") == "idle":
+        return []                              # 機材をまだ選んでいない。機材のせいにしない
     cues = hub.cues.describe() if hub.cues else {}
     return missing_cues(config, cues, has_eeg=bool(hub.source.eeg_names))

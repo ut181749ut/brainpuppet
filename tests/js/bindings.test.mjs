@@ -114,6 +114,7 @@ console.log('bindings: all tests passed');
   assert.ok(ws.every(w => w.message.includes('筋電センサー')));
   assert.deepEqual(checkCues(boxing, {}, { kind: 'dummy', eeg: ['TP9'], emg: ['EMG_L', 'EMG_R'] }), []);
   assert.deepEqual(checkCues(boxing, {}, { kind: 'browser', eeg: [], emg: [] }), []);    // シミュレーターは全部まねできる
+  assert.deepEqual(checkCues(boxing, museCues, { kind: 'idle', eeg: [], emg: [] }), []);  // ランチャーで機材を選ぶ前は、機材のせいにしない
   const arduino = { kind: 'device', eeg: [], emg: ['EMG_L', 'EMG_R'] };
   const w2 = checkCues({ rules: [{ name: '集中', when: { value: 'focus', above: 0.8 }, do: [] }] }, {}, arduino);
   assert.equal(w2.length, 1); assert.ok(w2[0].message.includes('脳波計'));

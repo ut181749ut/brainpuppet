@@ -89,10 +89,29 @@ class WebServer:
                 k, v = line.split(":", 1)
                 headers[k.strip().lower()] = v.strip()
         path = unquote(urlparse(target).path)
+        if not self._host_ok(headers.get("host", "")):
+            # この PC の中(127.0.0.1)だけで待っているのに、よその名前(Host)で来た
+            # → DNS リバインディング(よそのサイトが名前のすり替えで中をのぞく手口)を断る
+            writer.write(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            try:
+                await writer.drain()
+            finally:
+                writer.close()
+            return
         if headers.get("upgrade", "").lower() == "websocket":
             await self._websocket(reader, writer, headers)
         else:
             await self._file(writer, method, path)
+
+    LOOPBACK = ("127.0.0.1", "localhost", "::1")
+
+    def _host_ok(self, host_header: str) -> bool:
+        if self.host not in self.LOOPBACK:
+            return True                    # LAN などに公開しているときは、名前で絞らない
+        if not host_header:
+            return True                    # Host なし(ブラウザ以外の古いプログラム)
+        name = urlparse("//" + host_header).hostname or ""
+        return name in ("localhost", "127.0.0.1", "::1") or name.endswith(".localhost")
 
     async def _file(self, writer, method, path):
         if path in self.routes:

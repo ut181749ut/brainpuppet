@@ -369,6 +369,7 @@ export function usedNames(node, out = new Set()) {
 /** config のルールのうち、つないだ機材(hello の cues と source)では出ない合図を使うもの */
 export function checkCues(config, cues = {}, source = null) {
   if (!source || source.kind === 'browser') return [];          // ブラウザ内シミュレーターは全部まねできる
+  if (source.kind === 'idle') return [];                         // 機材をまだつないでいない(ランチャーで選ぶ前)。機材のせいにしない
   const hasEeg = (source.eeg || []).length > 0;
   const found = new Map();
   (config?.rules || []).forEach((rule, i) => {

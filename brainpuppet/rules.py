@@ -529,7 +529,14 @@ class Rules:
 def add_cli(sub, add_common, make_hub):
     def cmd_robot(a):
         hub = make_hub(a)
-        rules = Rules(hub, path=a.rules, dry_run=a.dry_run)
+        try:
+            rules = Rules(hub, path=a.rules, dry_run=a.dry_run)
+        except FileNotFoundError:
+            raise SystemExit(f"[エラー] 設定ファイル {a.rules} が見つかりません")
+        except (OSError, ImportError) as e:
+            raise SystemExit(f"[エラー] ハードにつなげませんでした: {e}\n"
+                             f"  Arduino がつながっているか、設定ファイルの outputs のポート名(COM5 など)が合っているかを確かめてください。"
+                             f"送る内容を確かめるだけなら --dry-run を付けると、ハードなしで試せます。")
         print(f"[ハード] {a.rules}  出力: {', '.join(rules.outputs) or 'なし'}"
               f"{'(試し: 送らずに表示だけ)' if a.dry_run else ''}")
         hub.run(calibrate=a.calibrate)
