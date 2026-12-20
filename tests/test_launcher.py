@@ -127,3 +127,19 @@ def test_optional_rules_are_not_warned():
                      {"name": "傾き", "when": {"cue": "tilt_right"}, "do": []}]}
     ws = missing_cues(cfg, {"tilt": {"available": False, "reason": "x"}})
     assert [w["rules"] for w in ws] == [["傾き"]]
+
+
+def test_switching_device_tells_screen_outputs_stopped(tmp_path):
+    """機材をつなぎ替えると VRChat / VTube Studio への送信は止まる。画面の「送っています」も消えること"""
+    async def script(hub, lau, sent):
+        await hub.handle({"cmd": "connect", "device": "keyboard"})
+        await hub.handle({"cmd": "vrchat_start"})
+        assert last(sent, "vrchat")["running"]
+        await hub.handle({"cmd": "connect", "device": "keyboard"})
+        assert hub.rules is None
+        assert not last(sent, "vrchat")["running"]
+        assert not last(sent, "vts")["running"]
+        await hub.handle({"cmd": "vrchat_start"})
+        await hub.handle({"cmd": "disconnect"})
+        assert not last(sent, "vrchat")["running"]
+    run(tmp_path, script)

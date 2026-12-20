@@ -33,6 +33,6 @@ from .rules import Rules
 from .sources import BrainFlowSource, Chunk, DummySource, Source, open_source, register_source
 from .state import MindState, channel_quality
 
-__version__ = "0.8.9"
+__version__ = "0.8.10"
 __all__ = ["App", "Hub", "Rules", "HardwareOutput", "SerialOutput", "OSCOutput", "PrintOutput", "Source", "Chunk", "DummySource", "BrainFlowSource", "ArduinoEMGSource", "open_source", "register_source",
            "MindState", "channel_quality", "BANDS", "band_powers", "psd"]

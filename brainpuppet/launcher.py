@@ -209,6 +209,7 @@ class Launcher:
             await b({"type": "robot", "running": False, "error": ""})
         elif cmd == "connect":
             await self._robot_stop()
+            await self._all_stopped()
             try:
                 src, slug = make_source(msg)
             except (ValueError, ImportError) as e:
@@ -226,6 +227,7 @@ class Launcher:
                      "calibrated": self.hub.calibrated})
         elif cmd == "disconnect":
             await self._robot_stop()
+            await self._all_stopped()
             await self.hub.switch_source(IdleSource())
             self.device = {}
             await b({"type": "connected", "ok": False, "error": "", "device": {}})
@@ -247,6 +249,11 @@ class Launcher:
     async def _robot_stop(self):
         if self.hub.rules is not None:
             self.hub.rules.detach()
+
+    async def _all_stopped(self):
+        """機材を替えると送り先(ロボット・VRChat・VTube Studio)は止まるので、画面にも知らせる"""
+        for kind in ("robot", "vrchat", "vts"):
+            await self.hub.broadcast({"type": kind, "running": False, "error": ""})
 
     def _remember(self):
         with open(os.path.join(self.home, "last_device.json"), "w", encoding="utf-8") as f:
