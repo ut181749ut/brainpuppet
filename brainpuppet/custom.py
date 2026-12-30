@@ -264,7 +264,7 @@ class CustomCues:
         g = np.array(self.data["g"])
         keep = np.isin(y_names, classes)
         X, y_names, g = X[keep], y_names[keep], g[keep]
-        if len(X) == 0 or len(set(y_names)) < 2:
+        if len(X) == 0 or len(set(y_names)) < 2 or set(y_names) != set(classes):   # データのない合図(や「何もしない」)がある
             self.model = None
             return {"ok": False, "error": "データが足りません"}
         y = np.array([classes.index(c) for c in y_names])

@@ -42,6 +42,24 @@ class CVResult:
         return "\n".join(lines)
 
 
+def chance_upper(n: int, chance: float, alpha: float = 0.05) -> float:
+    """当てずっぽうでも出うる正解率の上限。これを「超えた」ら偶然ではない(片側 5%)。
+
+    二項分布で正確に数える。試行が少ないとき、正規分布での近似は甘くなる
+    (2 択・10 回なら近似は 76% だが、本当は 9 回当てて初めて p<0.05。Müller-Putz ら 2008)。
+    返すのは (k-1)/n。k は「偶然で k 回以上当たる確率が alpha 以下」になる最小の回数。
+    どうやっても alpha 以下にならない(試行が少なすぎる)ときは 1.0 を返す=「偶然ではない」とは言えない。
+    """
+    if n <= 0:
+        return 1.0
+    tail = 0.0
+    for k in range(n, -1, -1):                   # P(X >= k) を上から足していく
+        tail += math.comb(n, k) * chance ** k * (1 - chance) ** (n - k)
+        if tail > alpha:
+            return k / n                         # k 回では足りない → k 回を「超える」必要がある
+    return 0.0
+
+
 class BrainModel:
     def __init__(self, classes, window: float = 2.0, bands: dict = TRAIN_BANDS, shrink: float = 0.2):
         self.classes = list(classes)
@@ -59,6 +77,10 @@ class BrainModel:
         self.std = X.std(axis=0) + 1e-9
         Z = (X - self.mean) / self.std
         K, d = len(self.classes), Z.shape[1]
+        empty = [str(self.classes[k]) for k in range(K) if not np.any(y == k)]
+        if empty:
+            # 平均が NaN になって、気づかないまま全部の判定が壊れるのを防ぐ
+            raise ValueError("学習データがないクラスがあります: " + ", ".join(empty))
         mus = np.stack([Z[y == k].mean(axis=0) for k in range(K)])
         resid = Z - mus[y]
         S = resid.T @ resid / max(1, len(Z) - K)
@@ -90,6 +112,11 @@ class BrainModel:
         conf = np.zeros((K, K), int)
         for g in np.unique(groups):
             test = groups == g
+            if len(np.unique(y[~test])) < K:
+                # この回を抜くと学習できないクラスがある(その合図が 1 回しか録れていない)→ はずれとして数える
+                win_ok += [False] * int(test.sum())
+                conf[y[test][0], (y[test][0] + 1) % K] += 1
+                continue
             m = BrainModel(self.classes, self.window, self.bands, self.shrink).fit(X[~test], y[~test])
             pred = m.decision(X[test]).argmax(axis=1)
             win_ok += list(pred == y[test])
@@ -97,9 +124,8 @@ class BrainModel:
             conf[y[test][0], vote] += 1
         n = int(conf.sum())
         chance = 1 / K
-        upper = chance + 1.645 * math.sqrt(chance * (1 - chance) / max(1, n))
         self.cv = CVResult(float(np.mean(win_ok)), float(np.trace(conf) / max(1, n)),
-                           chance, min(1.0, upper), n, conf.tolist())
+                           chance, chance_upper(n, chance), n, conf.tolist())
         return self.cv
 
     # ---- 保存 ----
