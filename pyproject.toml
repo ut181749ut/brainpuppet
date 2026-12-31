@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "brainpuppet"
-version = "0.8.13"
+version = "0.8.14"
 authors = [{ name = "ut181749ut" }]
 description = "Drive games, VTuber/VRChat avatars, Unity, Scratch and robots with EEG and EMG (brainwave and muscle) signals. 脳波と筋電で動かす Python ライブラリ"
 readme = "README.en.md"
