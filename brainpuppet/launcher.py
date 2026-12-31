@@ -219,7 +219,7 @@ class Launcher:
             os.makedirs(folder, exist_ok=True)
             ok = await self.hub.switch_source(src, calibration_file=os.path.join(folder, "calibration.json"),
                                               custom_file=os.path.join(folder, "custom_cues.json"))
-            self.device = {"id": msg.get("device"), "slug": slug, "port": msg.get("port", ""),
+            self.device = {"id": msg.get("device"), "slug": slug, "port": msg.get("port", "") if msg.get("device") in ("cyton", "arduino") else "",   # ポートを使わない機材に、前に選んだポートを付けない
                            "model": msg.get("model", ""), "emg": msg.get("emg") or []}
             if ok:
                 self._remember()

@@ -186,7 +186,7 @@ function stepDevice() {
   const st = S.connected ? `<div class="msg ok">「${esc(deviceLabel(S.connected))}」につながっています。</div>` : '';
   const err = S.connectErr ? errBox(S.connectErr) : '';
   const last = info.last?.id && !S.connected && !S.connecting ? info.last : null;
-  const lastMissing = last && last.port && !(info.ports || []).some(p => p.port === last.port);
+  const lastMissing = last && usesPort(last) && last.port && !(info.ports || []).some(p => p.port === last.port);
   const quick = last ? `<div class="quick"><button class="big primary" id="quick">前回と同じ「${esc(deviceLabel(last))}」でつなぐ</button>
     <span class="note">${lastMissing ? `${esc(last.port)} が見つかりません。USB を挿してから押してください。` : 'ほかの機材を使うときは、下から選んでください。'}</span></div>` : '';
   const purpose = `<h3>何に使いますか</h3><div class="chips">${PURPOSES.map(p => `<button class="chip ${S.purpose === p.id ? 'on' : ''}" data-purpose="${p.id}">
@@ -198,9 +198,11 @@ function stepDevice() {
       <button class="big ${S.connected ? '' : 'primary'}" id="connect" ${S.connecting || d.missing ? 'disabled' : ''}>${S.connecting ? 'つないでいます…' : S.connected ? 'つなぎ直す' : 'つなぐ'}</button>
       ${S.connected ? '<button class="big primary" data-nav="1">次へ →</button>' : ''}</div>`;
 }
+// ポート(COM5 など)でつなぐ機材か。そうでない機材(機材なし・Muse)に、前に選んだポートを出さない
+function usesPort(dev) { return !!S.info?.devices.find(x => x.id === dev.id)?.needs_port; }
 function deviceLabel(dev) {
   const d = S.info?.devices.find(x => x.id === dev.id);
-  return (dev.id === 'muse' ? (dev.model === 'MUSE_S_BOARD' ? 'Muse S' : 'Muse 2') : d?.label || dev.id) + (dev.port ? `(${dev.port})` : '');
+  return (dev.id === 'muse' ? (dev.model === 'MUSE_S_BOARD' ? 'Muse S' : 'Muse 2') : d?.label || dev.id) + (dev.port && usesPort(dev) ? `(${dev.port})` : '');
 }
 const bind = [];
 bind[0] = m => {
