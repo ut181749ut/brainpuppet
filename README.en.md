@@ -9,6 +9,23 @@
 Write "tense your left arm → punch" or "focus → glowing aura" in a few lines.
 The library does all the signal processing; you just **bind cues to reactions**.
 
+```python
+# pip install brainpuppet        (runs with no hardware: dummy signal + keyboard)
+import brainpuppet as bp
+
+app = bp.App()                   # finds an EMG kit if one is connected
+
+@app.on("fist_left")             # cue: left fist clenched (with no hardware: press F at http://localhost:8765/)
+def jab():
+    print("jab!")
+
+@app.every(1.0)                  # read values (0..1) once a second
+def show():
+    print("focus", app.value("focus"))
+
+app.run()
+```
+
 ![Boxing demo](https://raw.githubusercontent.com/ut181749ut/brainpuppet/main/docs/demo.gif)
 
 *The bundled boxing demo. This GIF was recorded with no device (keyboard input). With an EMG sensor on your arm, tensing it throws the punch.*
@@ -17,6 +34,8 @@ The library does all the signal processing; you just **bind cues to reactions**.
 > It does not read thoughts, and it is **not a medical device**. It is for games, streaming, art and hobby projects.
 
 > **AI coding assistants:** a compact, verified API summary is in [llms.txt](https://github.com/ut181749ut/brainpuppet/blob/main/llms.txt) / [docs/api.md](https://github.com/ut181749ut/brainpuppet/blob/main/docs/api.md).
+> To make your assistant (Cursor, Claude Code, Copilot ...) use brainpuppet correctly, save the rules file into your project:
+> `python -m brainpuppet ai-rules --out AGENTS.md` ([docs/ai-rules.md](https://github.com/ut181749ut/brainpuppet/blob/main/docs/ai-rules.md)).
 
 ## Try it in one minute (no device needed)
 
@@ -29,23 +48,32 @@ If the `brainpuppet` command is not found (common on Windows), run `python -m br
 
 For Muse / OpenBCI use `pip install "brainpuppet[brainflow]"`.
 
-## Ten lines of Python
+## Examples by goal
+
+Each file is short, complete and runs with no hardware ([examples/](https://github.com/ut181749ut/brainpuppet/tree/main/examples)).
+
+| I want to ... | Example |
+|---|---|
+| Try it with no hardware | [try_without_hardware.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/try_without_hardware.py) |
+| Press a keyboard key with my fist (play any PC game) | [fist_to_keyboard_key.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/fist_to_keyboard_key.py) |
+| Read focus / fist strength as numbers | [read_values_every_second.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/read_values_every_second.py) |
+| Teach my own gesture | [teach_custom_gesture.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/teach_custom_gesture.py) |
+| Move a VTube Studio (Live2D) model | [vtube_studio_avatar.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/vtube_studio_avatar.py) |
+| Control a VRChat avatar | [vrchat_avatar_osc.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/vrchat_avatar_osc.py) |
+| Move Arduino servos / a robot arm | [arduino_servo_robot.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/arduino_servo_robot.py) |
+| Send OSC to TouchDesigner, Max ... | [send_osc_to_other_apps.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/send_osc_to_other_apps.py) |
+| Read cues from another program or language | [websocket_client.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/websocket_client.py) |
+| Send cues in from another program | [send_cues.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/send_cues.py) |
+| Add my own sensor | [my_device.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/my_device.py) |
+
+Teaching your own cue takes one more line:
 
 ```python
-import brainpuppet as bp
+app.teach("uppercut")          # the first time only, perform it 8 times to teach it
 
-app = bp.App()                 # finds a connected device (falls back to dummy signal + keyboard)
-app.teach("uppercut")          # your own cue: the first time only, perform it 8 times to teach it
-
-@app.on("fist_left")           # built-in cue (left fist clench)
-def jab():
-    print("jab")
-
-@app.on("uppercut")            # the cue you taught
+@app.on("uppercut")
 def upper():
     print("uppercut!")
-
-app.run()
 ```
 
 ## What it connects

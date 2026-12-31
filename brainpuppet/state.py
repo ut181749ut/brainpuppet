@@ -12,7 +12,10 @@ from .dsp import band_powers, psd
 # ---------------------------------------------------------------- 電極チェック
 def channel_quality(x: np.ndarray, fs: float, rail_uv: float = 1e9, emg: bool = False,
                     flat: float = 0.3) -> list[dict]:
-    """直近 2 秒から各チャンネルの状態を判定する。
+    """Rate each channel of the last ~2 s of signal x (channels, n): "good", "poor" or "off" (electrode not touching).
+    Returns one dict per channel: {"quality", "std", "line"}.
+
+    直近 2 秒から各チャンネルの状態を判定する。
 
     - "off":   平ら(信号がない)か、振り切れている → 電極が外れている
     - "poor":  電源ノイズや揺れが大きい → 押さえ直す・肌をふく
@@ -51,7 +54,9 @@ def raw_indices(x: np.ndarray, fs: float) -> tuple[float, float]:
 
 
 class MindState:
-    """集中度・リラックス度を 0〜1 で出す。
+    """Turns EEG into focus and relax levels (0..1): update(x) -> (focus, relax). Entertainment use, not a diagnosis.
+
+    集中度・リラックス度を 0〜1 で出す。
 
     キャリブレーション前は直近 60 秒の自分自身と比べ、キャリブレーション後は
     その人の「リラックス時」と「集中時」の幅を基準にします。値は時定数 tau 秒でなめらかにします。

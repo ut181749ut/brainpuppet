@@ -28,7 +28,7 @@ def psd(x: np.ndarray, fs: float, seg_seconds: float = 1.0):
 
 
 def band_powers(x: np.ndarray, fs: float, bands: dict = BANDS, seg_seconds: float = 1.0) -> dict:
-    """各帯域のパワー(チャンネルごと)[µV²]"""
+    """Power per frequency band and channel [µV²]: {"theta": array, "alpha": ..., ...}. 各帯域のパワー(チャンネルごと)。"""
     f, P = psd(x, fs, seg_seconds)
     df = f[1] - f[0]
     return {k: P[:, (f >= lo) & (f < hi)].sum(axis=1) * df for k, (lo, hi) in bands.items()}

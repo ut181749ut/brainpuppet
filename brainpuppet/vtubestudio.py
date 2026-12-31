@@ -122,6 +122,16 @@ class _WS:
 
 
 class VTubeStudioOutput(HardwareOutput):
+    """Sends parameters and hotkeys to VTube Studio through its public API (WebSocket, default port 8001).
+    Turn on "Start API" in VTube Studio; the first time, press Allow there. Connects in the background and
+    retries, so open() does not block. Parameters that do not exist yet are created automatically.
+
+        vts = VTubeStudioOutput(); vts.open()
+        vts.vts_param("BP_FistLeft", 0.8); vts.vts_hotkey("Angry")
+
+    VTube Studio にパラメーターとホットキーを送る。
+    """
+
     name = "vtubestudio"
 
     def __init__(self, host: str = "127.0.0.1", port: int = 8001, token_file: str | None = None,

@@ -96,6 +96,24 @@ def cmd_devices(a):
     print("録画の再生: --board replay:ファイル名.npz")
 
 
+def cmd_ai_rules(a):
+    """Print the rules file for AI coding assistants (save it as AGENTS.md, CLAUDE.md or a Cursor rule)."""
+    import os
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ai_rules.md")
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    if a.out:
+        if os.path.exists(a.out):                     # 利用者が書いたものを消さない
+            sys.exit(f"[エラー] {a.out} はもうあります。別の名前にするか、中身を自分で足してください"
+                     f"(brainpuppet ai-rules で表示できます)\n"
+                     f"  {a.out} already exists. Choose another name, or paste the rules in yourself.")
+        with open(a.out, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        print(f"{a.out} に書きました / wrote {a.out}")
+        return
+    sys.stdout.write(text)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="brainpuppet", description="脳波と筋電で 3D モデルを動かす")
     ap.add_argument("--version", action="version", version=__version__)
@@ -116,6 +134,10 @@ def main(argv=None):
     p.set_defaults(fn=cmd_run)
     p = sub.add_parser("devices", help="対応機器の一覧")
     p.set_defaults(fn=cmd_devices)
+    p = sub.add_parser("ai-rules", help="AI のコーディング支援に読ませる使い方ルール(英語)を表示する。"
+                                        "例: brainpuppet ai-rules --out AGENTS.md")
+    p.add_argument("--out", default="", help="表示する代わりに、このファイルに書く(例: AGENTS.md、CLAUDE.md)")
+    p.set_defaults(fn=cmd_ai_rules)
     _extend(sub)
     a = ap.parse_args(argv)
     if a.cmd is None:                     # ダブルクリックや、コマンドだけで起動したとき

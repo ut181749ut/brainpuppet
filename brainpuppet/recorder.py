@@ -101,7 +101,7 @@ class PlaybackSource(Source):
     def __init__(self, path: str, loop: bool = False, speed: float = 1.0):
         super().__init__()
         if not os.path.exists(path):
-            raise FileNotFoundError(f"録画ファイルがありません: {path}")
+            raise FileNotFoundError(f"録画ファイルがありません: {path} / Recording file not found: {path}")
         d = np.load(path, allow_pickle=False)
         self.path = path
         self.name = "再生: " + os.path.basename(path)

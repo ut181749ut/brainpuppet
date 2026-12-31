@@ -20,7 +20,9 @@ import numpy as np
 
 @dataclass
 class Chunk:
-    """read() 1 回分の新しいデータ。単位は µV(傾きは g)。"""
+    """New samples from one read(): eeg (channels, n) in µV, optional emg (channels, n) in µV, optional accel (3, n) in g.
+
+    read() 1 回分の新しいデータ。単位は µV(傾きは g)。"""
     eeg: np.ndarray                      # (EEG ch, n)
     emg: np.ndarray | None = None        # (EMG ch, n)
     accel: np.ndarray | None = None      # (3, n)
@@ -32,7 +34,10 @@ class Chunk:
 
 
 class Source:
-    """ソースの基底クラス。自作デバイスに対応させるときはこれを継承します。"""
+    """Base class for a signal source. To add a device, subclass it: set name, fs, eeg_names, emg_names,
+    has_accel, and return a Chunk of the new samples from read() (None when nothing new). See docs/adding_devices.md.
+
+    ソースの基底クラス。自作デバイスに対応させるときはこれを継承します。"""
 
     kind = "device"
     name = "source"
@@ -77,7 +82,10 @@ PULSE_SECONDS = {"blink": 0.0, "clench": 0.6, "eyes_closed": 2.6, "tilt_left": 1
 
 
 class DummySource(Source):
-    """機器なしで全機能を試すためのダミー。
+    """Built-in synthetic signal (4 EEG + 2 EMG channels + accelerometer) so everything works with no hardware.
+    inject("fist_left") etc. makes the matching signal appear. It is not real EEG.
+
+    機器なしで全機能を試すためのダミー。
 
     脳波 4ch(Muse と同じ配置)+ 筋電 2ch(左右の前腕)+ 傾きセンサー を作ります。
     ``inject()`` でまばたき・食いしばり・目を閉じる・頭の傾き・拳を握る を起こせます。
@@ -253,7 +261,9 @@ class DummySource(Source):
 
 # ---------------------------------------------------------------- BrainFlow
 class BrainFlowSource(Source):
-    """BrainFlow 対応機器(要 ``pip install brainflow``)。
+    """Any BrainFlow board, e.g. "MUSE_2_BOARD", "MUSE_S_BOARD", "CYTON_BOARD" (needs ``pip install brainflow``).
+
+    BrainFlow 対応機器(要 ``pip install brainflow``)。
 
     emg_channels に脳波チャンネルの番号(0 始まり)を渡すと、そのチャンネルを筋電として扱います。
     例: Cyton の 7・8 番に前腕の電極をつないだら emg_channels=[6, 7]
@@ -268,11 +278,13 @@ class BrainFlowSource(Source):
         try:
             from brainflow.board_shim import BoardIds, BoardShim, BrainFlowInputParams
         except ImportError as e:
-            raise ImportError("実機を使うには BrainFlow が必要です: pip install brainflow") from e
+            raise ImportError("実機を使うには BrainFlow が必要です: pip install brainflow"
+                              " / BrainFlow is required for this device: pip install brainflow") from e
         self._BoardShim = BoardShim
         name = board.upper()
         if name not in BoardIds.__members__:
-            raise ValueError(f"不明なボード名: {board}")
+            raise ValueError(f"不明なボード名: {board} / Unknown board name: {board} "
+                             f"(examples: MUSE_2_BOARD, MUSE_S_BOARD, CYTON_BOARD; or \"dummy\", \"arduino:COM5\")")
         self.name = name
         p = BrainFlowInputParams()
         p.serial_port = serial_port
@@ -386,8 +398,10 @@ class BrainFlowSource(Source):
 _REGISTRY: dict = {}
 
 
-def register_source(name: str, factory):
-    """新しい機材を名前で使えるようにする(docs/adding_devices.md)。
+def register_source(name: str, factory) -> None:
+    """Register a new device under a name: factory(arg, **kw) must return a Source.
+
+    新しい機材を名前で使えるようにする(docs/adding_devices.md)。
 
         bp.register_source("mydevice", lambda arg, **kw: MySource(arg))
         bp.open_source("mydevice:COM5")          # factory("COM5", **kw) が呼ばれる
@@ -402,20 +416,25 @@ def _load_py_source(spec: str, arg: str, kw: dict) -> Source:
     import sys as _sys
     mod_name, _, cls_name = spec.partition(":")
     if not cls_name:
-        raise ValueError('py: の書き方は "py:モジュール名:クラス名" です(例 py:my_device:MySource)')
+        raise ValueError('py: の書き方は "py:モジュール名:クラス名" です(例 py:my_device:MySource)'
+                         ' / Write it as "py:module:Class", e.g. py:my_device:MySource')
     if os.getcwd() not in _sys.path:
         _sys.path.insert(0, os.getcwd())             # いまいるフォルダの .py も読めるように
     cls = getattr(importlib.import_module(mod_name), cls_name, None)
     if cls is None:
-        raise ValueError(f"{mod_name} の中に {cls_name} が見つかりません")
+        raise ValueError(f"{mod_name} の中に {cls_name} が見つかりません / {cls_name} was not found in {mod_name}")
     src = cls(arg) if arg else cls()
     if not isinstance(src, Source):
-        raise ValueError(f"{cls_name} は brainpuppet.Source を継承していません")
+        raise ValueError(f"{cls_name} は brainpuppet.Source を継承していません / {cls_name} must subclass brainpuppet.Source")
     return src
 
 
 def open_source(name: str = "dummy", **kw) -> Source:
-    """名前からソースを作る。
+    """Create a Source from a name: "dummy", "arduino:COM5" (or "arduino:/dev/ttyACM0"), "MUSE_2_BOARD",
+    "MUSE_S_BOARD", "CYTON_BOARD" (pass serial_port="COM3"), "lsl:type=EEG", "replay:file.npz",
+    "py:module:Class", or a name added with register_source.
+
+    名前からソースを作る。
 
     - "dummy"(既定): 内蔵ダミー
     - "replay:ファイル名": 録画の再生
@@ -437,7 +456,8 @@ def open_source(name: str = "dummy", **kw) -> Source:
     if head.lower() in _REGISTRY:
         src = _REGISTRY[head.lower()](arg, **kw)
         if not isinstance(src, Source):
-            raise ValueError(f"register_source の {head} が Source を返しませんでした")
+            raise ValueError(f"register_source の {head} が Source を返しませんでした"
+                             f" / the factory registered as {head} did not return a Source")
         return src
     if low in ("dummy", "demo", "synthetic"):
         return DummySource(**{k: v for k, v in kw.items() if k in ("fs", "seed", "emg", "accel")})

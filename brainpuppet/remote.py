@@ -19,19 +19,30 @@ from ._net import OSCClient
 
 
 class CueSender:
-    def __init__(self, host: str = "127.0.0.1", port: int = 9100):
+    """Send cues and values into a running brainpuppet from another program (OSC, default port 9100).
+
+        with CueSender() as s:
+            s.cue("jump", confidence=0.85)
+            s.value("arousal", 0.7)
+
+    外のプログラムから、動いている brainpuppet に合図や値を送る。
+    """
+
+    def __init__(self, host: str = "127.0.0.1", port: int = 9100) -> None:
         self._c = OSCClient(host, port)
 
-    def cue(self, name: str, confidence: float | None = None):
+    def cue(self, name: str, confidence: float | None = None) -> None:
+        """Send a cue. confidence (0..1) is optional. 合図を送る。"""
         if confidence is None:
             self._c.send("/bp/cue", str(name))
         else:
             self._c.send("/bp/cue", str(name), float(confidence))
 
-    def value(self, name: str, value: float):
+    def value(self, name: str, value: float) -> None:
+        """Send a continuous value. 値を送る。"""
         self._c.send("/bp/value", str(name), float(value))
 
-    def close(self):
+    def close(self) -> None:
         self._c.close()
 
     def __enter__(self):
@@ -41,7 +52,7 @@ class CueSender:
         self.close()
 
 
-def send_cue(name: str, confidence: float | None = None, host: str = "127.0.0.1", port: int = 9100):
-    """1 回だけ送るとき用。"""
+def send_cue(name: str, confidence: float | None = None, host: str = "127.0.0.1", port: int = 9100) -> None:
+    """Send one cue and close. 1 回だけ送るとき用。"""
     with CueSender(host, port) as s:
         s.cue(name, confidence)

@@ -82,4 +82,4 @@ vts.vts_hotkey("Angry")
 ## 確かめたこと
 
 - ニセの VTube Studio(同じ通信の形の WebSocket サーバー)を使って、許可 → 認証 → パラメーター作成 → 値の送り直し → ホットキー → 止める、までを自動テストで確かめています(`tests/test_vtubestudio.py`)。
-- 本物の VTube Studio での確認は、これからです。
+- 本物の VTube Studio(Windows の Steam 版)で、つなぐ → 許可 → `BP_` のパラメーターが作られる → 値が届いてモデルが動く、までを確かめました(機材なしのダミーの信号で)。ホットキーと表情は、本物ではまだ確かめていません。

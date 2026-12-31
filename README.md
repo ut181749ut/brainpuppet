@@ -9,6 +9,23 @@ English: [README.en.md](https://github.com/ut181749ut/brainpuppet/blob/main/READ
 「左腕に力を入れたらパンチ」「集中したらオーラが出る」を、数行で書けます。
 信号処理は全部ライブラリがやるので、あなたは**合図と反応を結び付けるだけ**です。
 
+```python
+# pip install brainpuppet        (機材なしでも動きます:ダミーの信号+キーボード)
+import brainpuppet as bp
+
+app = bp.App()                   # つながっている筋電セットを自動で探す
+
+@app.on("fist_left")             # 合図:左の拳を握った(機材なしなら http://localhost:8765/ で F キー)
+def jab():
+    print("ジャブ!")
+
+@app.every(1.0)                  # 1 秒ごとに値(0〜1)を読む
+def show():
+    print("集中度", app.value("focus"))
+
+app.run()
+```
+
 ![ボクシングのデモ](https://raw.githubusercontent.com/ut181749ut/brainpuppet/main/docs/demo.gif)
 
 *付属のボクシングのデモ。この GIF は機材なし(キーボード)で動かしたものです。筋電センサーを付けると、腕に力を入れたときにパンチが出ます。*
@@ -18,6 +35,7 @@ English: [README.en.md](https://github.com/ut181749ut/brainpuppet/blob/main/READ
 紹介記事(Zenn):[腕に力を入れるとパンチが出る。脳波と筋電でキャラを動かす Python ライブラリを作った](https://zenn.dev/saihu/articles/5b94f97b8c9aeb)
 
 > **AI にコードを書かせるとき:** 使い方を短くまとめた [llms.txt](https://github.com/ut181749ut/brainpuppet/blob/main/llms.txt)(英語)を読ませると、正しい書き方になります。
+> Cursor・Claude Code・Copilot などを使っているなら、自分のプロジェクトのフォルダで `python -m brainpuppet ai-rules --out AGENTS.md` を実行すると、AI 用の使い方ルール([docs/ai-rules.md](https://github.com/ut181749ut/brainpuppet/blob/main/docs/ai-rules.md))が置かれます。
 
 ## 1 分で試す(機材なしで動きます)
 
@@ -30,23 +48,32 @@ brainpuppet               # ブラウザが開く。「機材なし」を選べ�
 
 Muse や OpenBCI を使うときは `pip install "brainpuppet[brainflow]"` で入れてください。
 
-## 10 行で書く
+## やりたいこと別の見本
+
+どれも短い完成品で、機材なしでそのまま動きます([examples/](https://github.com/ut181749ut/brainpuppet/tree/main/examples))。
+
+| やりたいこと | 見本 |
+|---|---|
+| 機材なしで試す | [try_without_hardware.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/try_without_hardware.py) |
+| 拳でキーボードのキーを押す(どんな PC ゲームでも) | [fist_to_keyboard_key.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/fist_to_keyboard_key.py) |
+| 集中度や拳の強さを数で読む | [read_values_every_second.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/read_values_every_second.py) |
+| 自分の合図を覚えさせる | [teach_custom_gesture.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/teach_custom_gesture.py) |
+| VTube Studio(Live2D)のモデルを動かす | [vtube_studio_avatar.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/vtube_studio_avatar.py) |
+| VRChat のアバターを動かす | [vrchat_avatar_osc.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/vrchat_avatar_osc.py) |
+| Arduino のサーボ・ロボットアームを動かす | [arduino_servo_robot.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/arduino_servo_robot.py) |
+| OSC でほかのアプリ(TouchDesigner など)に送る | [send_osc_to_other_apps.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/send_osc_to_other_apps.py) |
+| 別のプログラム・別の言語で合図を受け取る | [websocket_client.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/websocket_client.py) |
+| 別のプログラムから合図を送り込む | [send_cues.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/send_cues.py) |
+| 自分のセンサーを足す | [my_device.py](https://github.com/ut181749ut/brainpuppet/blob/main/examples/my_device.py) |
+
+自分の合図を覚えさせるのは、1 行足すだけです。
 
 ```python
-import brainpuppet as bp
+app.teach("アッパー")           # 初めてのときだけ、その場で 8 回やって覚える
 
-app = bp.App()                 # つながっている機材を自動で探す(なければダミー+キーボード)
-app.teach("アッパー")           # 自分の合図。初めてのときだけ、その場で 8 回やって覚える
-
-@app.on("fist_left")           # 最初から入っている合図(左の拳を握る)
-def jab():
-    print("ジャブ")
-
-@app.on("アッパー")             # 自分で覚えさせた合図
+@app.on("アッパー")
 def upper():
     print("アッパー!")
-
-app.run()
 ```
 
 ## つなげるもの

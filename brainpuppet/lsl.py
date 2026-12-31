@@ -31,7 +31,8 @@ def _pylsl():
     try:
         import pylsl
     except ImportError as e:
-        raise ImportError("LSL を使うには pylsl が必要です: pip install pylsl") from e
+        raise ImportError("LSL を使うには pylsl が必要です: pip install pylsl"
+                          " / pylsl is required for LSL: pip install pylsl") from e
     return pylsl
 
 
@@ -55,7 +56,8 @@ def resolve(opts: dict):
     streams = pylsl.resolve_byprop(prop, value, timeout=timeout)
     if not streams:
         raise ValueError(f"LSL のストリームが見つかりません({prop}={value})。"
-                         "送る側のソフトで LSL の送信をオンにしているか確かめてください")
+                         "送る側のソフトで LSL の送信をオンにしているか確かめてください"
+                         f" / No LSL stream found ({prop}={value}). Is the sending app streaming over LSL?")
     return pylsl.StreamInlet(streams[0], max_buflen=10)
 
 

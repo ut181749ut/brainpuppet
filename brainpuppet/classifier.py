@@ -80,7 +80,8 @@ class BrainModel:
         empty = [str(self.classes[k]) for k in range(K) if not np.any(y == k)]
         if empty:
             # 平均が NaN になって、気づかないまま全部の判定が壊れるのを防ぐ
-            raise ValueError("学習データがないクラスがあります: " + ", ".join(empty))
+            raise ValueError("学習データがないクラスがあります: " + ", ".join(empty)
+                             + " / These classes have no training data: " + ", ".join(empty))
         mus = np.stack([Z[y == k].mean(axis=0) for k in range(K)])
         resid = Z - mus[y]
         S = resid.T @ resid / max(1, len(Z) - K)

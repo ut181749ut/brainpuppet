@@ -20,6 +20,10 @@ def jab():
 def on_blink(event):            # the handler may take the event dict: {"type": "event", "name": "blink", ...}
     print(event)
 
+@app.every(0.5)                 # call a function about every 0.5 s (use it to read values)
+def show():
+    print(app.value("focus"))
+
 app.teach("uppercut")           # optional: user-taught cue; records 8 examples on first run, then remembered
 @app.on("uppercut")
 def upper():
@@ -28,9 +32,14 @@ def upper():
 app.run()                       # blocks; app.run(seconds=30) to stop after 30 s
 ```
 
-- `bp.App(device="auto", port=8765, browser=False)`. `device` can be `"auto"`, `"dummy"`, `"arduino:COM5"` / `"arduino:/dev/ttyACM0"`, `"MUSE_2_BOARD"`, `"MUSE_S_BOARD"`, `"CYTON_BOARD"`, `"lsl:type=EEG"`, `"replay:file.npz"`.
+- `bp.App(device="auto", port=8765, browser=False)`. `device` can be `"auto"`, `"dummy"`, `"arduino:COM5"` / `"arduino:/dev/ttyACM0"`, `"MUSE_2_BOARD"`, `"MUSE_S_BOARD"`, `"CYTON_BOARD:COM3"` (board:serial port), `"lsl:type=EEG"`, `"replay:file.npz"`.
 - If port 8765 is busy (the launcher is already running) pass another `port=`.
 - With no hardware, open http://localhost:8765/ and press F (left fist), J (right fist), Space (jaw clench) to fire cues.
+
+## Examples by goal (short, complete, each runs with no hardware)
+
+In https://github.com/ut181749ut/brainpuppet/tree/main/examples : `try_without_hardware.py`, `fist_to_keyboard_key.py` (cue -> keyboard key, for any PC game), `read_values_every_second.py`, `teach_custom_gesture.py`, `vtube_studio_avatar.py`, `vrchat_avatar_osc.py`, `arduino_servo_robot.py`, `send_osc_to_other_apps.py`, `websocket_client.py`, `send_cues.py`, `my_device.py`.
+Rules file to drop into a project for AI assistants: `python -m brainpuppet ai-rules --out AGENTS.md`.
 
 ## Built-in cue names
 

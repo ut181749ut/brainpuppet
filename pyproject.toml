@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "brainpuppet"
-version = "0.8.14"
+version = "0.8.15"
 authors = [{ name = "ut181749ut" }]
 description = "Drive games, VTuber/VRChat avatars, Unity, Scratch and robots with EEG and EMG (brainwave and muscle) signals. 脳波と筋電で動かす Python ライブラリ"
 readme = "README.en.md"
@@ -20,6 +20,7 @@ classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Topic :: Games/Entertainment",
+    "Typing :: Typed",
     "Topic :: Scientific/Engineering :: Human Machine Interfaces",
 ]
 dependencies = ["numpy>=1.21", "pyserial>=3.5"]
@@ -34,7 +35,7 @@ devices = ["brainflow>=5", "pyserial>=3.5"]
 brainflow = ["brainflow>=5"]
 serial = ["pyserial>=3.5"]
 lsl = ["pylsl>=1.16"]
-dev = ["pytest"]
+dev = ["pytest", "websockets"]
 
 [project.scripts]
 brainpuppet = "brainpuppet.cli:main"
@@ -43,5 +44,5 @@ brainpuppet = "brainpuppet.cli:main"
 packages = ["brainpuppet"]
 
 [tool.setuptools.package-data]
-brainpuppet = ["web/*", "web/js/*", "web/css/*", "web/models/*", "web/configs/*",
+brainpuppet = ["py.typed", "ai_rules.md", "web/*", "web/js/*", "web/css/*", "web/models/*", "web/configs/*",
                "web/vendor/three/*", "web/vendor/three/build/*", "web/vendor/three/examples/jsm/*/*"]

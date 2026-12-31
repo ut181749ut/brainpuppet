@@ -17,62 +17,76 @@ from ._net import OSCClient
 
 
 class HardwareOutput:
-    """出力の基底クラス。自作の機械につなぐときはこれを継承して send_line / send_osc を書きます。"""
+    """Base class for outputs (Arduino, OSC, VRChat, VTube Studio). Subclass it and write send_line / send_osc
+    to drive your own machine. Call open() before sending and close() when done.
+
+    出力の基底クラス。自作の機械につなぐときはこれを継承して send_line / send_osc を書きます。"""
 
     name = "output"
 
-    def open(self):
-        pass
+    def open(self) -> None:
+        """Connect. つなぐ。"""
 
-    def close(self):
-        pass
+    def close(self) -> None:
+        """Disconnect. 切る。"""
 
-    def send_line(self, text: str):
-        raise NotImplementedError(f"{type(self).__name__} は文字の送信に対応していません")
+    def send_line(self, text: str) -> None:
+        """Send one line of text (serial outputs). 1 行送る。"""
+        raise NotImplementedError(f"{type(self).__name__} は文字の送信に対応していません / does not support sending text lines")
 
-    def send_osc(self, address: str, *values):
-        raise NotImplementedError(f"{type(self).__name__} は OSC に対応していません")
+    def send_osc(self, address: str, *values) -> None:
+        """Send an OSC message (OSC outputs). OSC を送る。"""
+        raise NotImplementedError(f"{type(self).__name__} は OSC に対応していません / does not support OSC")
 
-    def servo(self, channel, angle: float):
+    def servo(self, channel: int, angle: float) -> None:
+        """Move servo `channel` to `angle` degrees (sends "S<channel>:<angle>"). サーボを動かす。"""
         self.send_line(f"S{channel}:{int(round(angle))}")
 
-    def digital(self, pin, on: bool):
+    def digital(self, pin: int, on: bool) -> None:
+        """Turn a digital pin on or off (sends "D<pin>:<0|1>"). ピンをオンオフ。"""
         self.send_line(f"D{pin}:{1 if on else 0}")
 
-    def heartbeat(self):
-        """「生きてるよ」。Arduino 側はこれが途切れると自分で止まる"""
+    def heartbeat(self) -> None:
+        """Keep-alive; the Arduino stops by itself when this stops arriving.
+
+        「生きてるよ」。Arduino 側はこれが途切れると自分で止まる"""
         self.send_line("H")
 
-    def stop(self):
-        """止まれ(サーボの力を抜き、オンにしたピンをオフに)"""
+    def stop(self) -> None:
+        """Stop everything (servos released, pins off).
+
+        止まれ(サーボの力を抜き、オンにしたピンをオフに)"""
         self.send_line("STOP")
 
     # ---- VRChat(OSC)。VRChatOutput 以外では OSC として送る(--dry-run の表示用) ----
-    def vrc_param(self, name: str, value):
+    def vrc_param(self, name: str, value) -> None:
+        """VRChat avatar parameter (/avatar/parameters/<name>). value: bool, int or float."""
         self.send_osc(f"/avatar/parameters/{name}", value)
 
-    def vrc_input(self, name: str, value):
+    def vrc_input(self, name: str, value) -> None:
+        """VRChat input (/input/<name>), e.g. "Jump", "MoveForward" with 1 / 0."""
         self.send_osc(f"/input/{name}", value)
 
-    def vrc_chat(self, text: str):
+    def vrc_chat(self, text: str) -> None:
+        """Show text in the VRChat chatbox."""
         self.send_osc("/chatbox/input", text, True, False)
 
     # VTube Studio 用(VTubeStudioOutput 以外では何もしない)
-    def vts_param(self, name: str, value):
-        pass
+    def vts_param(self, name: str, value: float) -> None:
+        """VTube Studio: set a tracking parameter (only VTubeStudioOutput does something)."""
 
-    def vts_hotkey(self, name: str):
-        pass
+    def vts_hotkey(self, name: str) -> None:
+        """VTube Studio: trigger a hotkey by name or id."""
 
-    def vts_expression(self, file: str, active: bool = True):
-        pass
+    def vts_expression(self, file: str, active: bool = True) -> None:
+        """VTube Studio: turn an expression file (.exp3.json) on or off."""
 
 
 
 class SerialOutput(HardwareOutput):
-    """USB でつないだ Arduino など(要 pip install pyserial)。"""
+    """Serial port output, e.g. an Arduino on "COM5" or "/dev/ttyACM0". USB でつないだ Arduino など。"""
 
-    def __init__(self, port: str, baud: int = 115200, writer=None):
+    def __init__(self, port: str, baud: int = 115200, writer=None) -> None:
         self.port, self.baud = port, baud
         self._w = writer          # テスト用: write(bytes) を持つもの
         self._ser = None
@@ -83,7 +97,8 @@ class SerialOutput(HardwareOutput):
         try:
             import serial
         except ImportError as e:
-            raise ImportError("Arduino に送るには pyserial が必要です: pip install pyserial") from e
+            raise ImportError("Arduino に送るには pyserial が必要です: pip install pyserial"
+                              " / pyserial is required to talk to an Arduino: pip install pyserial") from e
         self._ser = serial.Serial(self.port, self.baud, timeout=0, write_timeout=0.2)
         time.sleep(1.5)           # Arduino は接続するとリセットされるので、起動を待つ
         self._w = self._ser
@@ -182,9 +197,11 @@ class VRChatOutput(HardwareOutput):
 
 
 class PrintOutput(HardwareOutput):
-    """送る代わりに記録して画面に出す(--dry-run とテスト用)。"""
+    """Prints what would be sent instead of sending it (dry run / tests). Sent items are kept in .sent.
 
-    def __init__(self, name="dry-run", quiet=False):
+    送る代わりに記録して画面に出す(--dry-run とテスト用)。"""
+
+    def __init__(self, name: str = "dry-run", quiet: bool = False) -> None:
         self.name, self.quiet = name, quiet
         self.sent: list = []
 
@@ -201,9 +218,28 @@ class PrintOutput(HardwareOutput):
     def servo(self, channel, angle):
         self.send_line(f"S{channel}:{int(round(angle))}")
 
+    # VTube Studio 用の命令も、試しのときは画面に出す
+    def vts_param(self, name, value):
+        self.sent.append(("vts_param", name, value))
+        if not self.quiet:
+            print(f"\n[{self.name}] param {name} = {value:.2f}" if isinstance(value, float) else f"\n[{self.name}] param {name} = {value}")
 
-def make_output(spec: dict, dry_run=False, name="") -> HardwareOutput:
-    """設定ファイルの "outputs" の 1 つから出力を作る。"""
+    def vts_hotkey(self, name):
+        self.sent.append(("vts_hotkey", name))
+        if not self.quiet:
+            print(f"\n[{self.name}] hotkey {name}")
+
+    def vts_expression(self, file, active=True):
+        self.sent.append(("vts_expression", file, active))
+        if not self.quiet:
+            print(f"\n[{self.name}] expression {file} {'on' if active else 'off'}")
+
+
+def make_output(spec: dict, dry_run: bool = False, name: str = "") -> HardwareOutput:
+    """Build an output from one entry of a rules file's "outputs", e.g. {"type": "serial", "port": "COM5"}.
+    type: serial / osc / vrchat / vtubestudio / print.
+
+    設定ファイルの "outputs" の 1 つから出力を作る。"""
     kind = spec.get("type", "print")
     if dry_run or kind == "print":
         return PrintOutput(name or kind)
@@ -216,4 +252,5 @@ def make_output(spec: dict, dry_run=False, name="") -> HardwareOutput:
     if kind in ("vtubestudio", "vts"):
         from .vtubestudio import VTubeStudioOutput
         return VTubeStudioOutput(spec.get("host", "127.0.0.1"), int(spec.get("port", 8001)))
-    raise ValueError(f"知らない出力の種類です: {kind}(serial / osc / vrchat / vtubestudio / print)")
+    raise ValueError(f"知らない出力の種類です: {kind}(serial / osc / vrchat / vtubestudio / print)"
+                     f" / Unknown output type: {kind}. Use serial, osc, vrchat, vtubestudio or print.")

@@ -49,8 +49,24 @@ def _remap(v, a=(0, 1), b=(0, 1)):
 
 
 class Rules:
+    """Cue -> output rules without code (serial / OSC / VRChat / VTube Studio), with a signal-loss watchdog.
+
+        app = bp.App()
+        bp.Rules(app.hub, config={
+            "outputs": {"vrc": {"type": "vrchat"}},
+            "rules": [{"when": {"cue": "fist_left"}, "do": [{"vrchat": "vrc", "input": "Jump", "pulse": 0.15}]},
+                      {"map": {"value": "focus", "to": "vrchat:vrc:param:BP_Focus"}}],
+        }, dry_run=True)              # dry_run=True prints instead of sending
+        app.run()
+
+    Give either config (a dict) or path (a .json file, reloaded when it changes). Examples of every rule type:
+    examples/robot.json, brainpuppet/web/configs/vrchat.json, vtubestudio.json.
+
+    合図 → 出力の結び付けを、コードなしで書く仕組み。
+    """
+
     def __init__(self, hub, config: dict | None = None, path: str | None = None,
-                 outputs: dict[str, HardwareOutput] | None = None, dry_run: bool = False):
+                 outputs: dict[str, HardwareOutput] | None = None, dry_run: bool = False) -> None:
         self.hub = hub
         self.path = path
         self.dry_run = dry_run
@@ -106,7 +122,8 @@ class Rules:
             if spec.get("type") == "serial" and spec.get("port") == "source" and not self.dry_run:
                 # 筋電を読んでいる Arduino(arduino:ポート)に、そのまま命令も送る
                 if not hasattr(self.hub.source, "write"):
-                    raise ValueError('"port": "source" は、機材が Arduino の筋電セット(--board arduino:ポート)のときだけ使えます')
+                    raise ValueError('"port": "source" は、機材が Arduino の筋電セット(--board arduino:ポート)のときだけ使えます'
+                                     ' / "port": "source" only works when the device is the Arduino EMG kit (arduino:PORT)')
                 out = SerialOutput("source", writer=self.hub.source)
             else:
                 out = make_output(spec, self.dry_run, name)
@@ -121,8 +138,10 @@ class Rules:
                 print("[注意] " + w["message"])
         return self
 
-    def action(self, name, fn=None):
-        """{"call": name} で呼ぶ関数を登録する。fn(args, ctx)。デコレーターでも使える"""
+    def action(self, name: str, fn=None):
+        """Register a Python function that rules can call with {"call": name}. fn(args, ctx). Works as a decorator.
+
+        {"call": name} で呼ぶ関数を登録する。fn(args, ctx)。デコレーターでも使える"""
         def deco(f):
             self.actions[name] = f
             return f
@@ -356,7 +375,7 @@ class Rules:
         if "call" in r:
             fn = self.actions.get(r["call"])
             if not fn:
-                raise KeyError(f"関数がありません: {r['call']}")
+                raise KeyError(f"関数がありません: {r['call']} / No function registered with rules.action for: {r['call']}")
             return fn(r.get("args", {}), {**ctx, "rules": self, "hub": self.hub})
         if "set" in r:
             return self.set(r["set"], self._val(r))
@@ -532,11 +551,13 @@ def add_cli(sub, add_common, make_hub):
         try:
             rules = Rules(hub, path=a.rules, dry_run=a.dry_run)
         except FileNotFoundError:
-            raise SystemExit(f"[エラー] 設定ファイル {a.rules} が見つかりません")
+            raise SystemExit(f"[エラー] 設定ファイル {a.rules} が見つかりません / Rules file not found: {a.rules}")
         except (OSError, ImportError) as e:
             raise SystemExit(f"[エラー] ハードにつなげませんでした: {e}\n"
                              f"  Arduino がつながっているか、設定ファイルの outputs のポート名(COM5 など)が合っているかを確かめてください。"
-                             f"送る内容を確かめるだけなら --dry-run を付けると、ハードなしで試せます。")
+                             f"送る内容を確かめるだけなら --dry-run を付けると、ハードなしで試せます。\n"
+                             f"  Could not connect to the hardware. Check the cable and the port name in \"outputs\" "
+                             f"(e.g. COM5). Add --dry-run to try without hardware.")
         print(f"[ハード] {a.rules}  出力: {', '.join(rules.outputs) or 'なし'}"
               f"{'(試し: 送らずに表示だけ)' if a.dry_run else ''}")
         hub.run(calibrate=a.calibrate)

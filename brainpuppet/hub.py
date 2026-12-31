@@ -53,19 +53,41 @@ def _valid_name(name) -> bool:
 
 
 class PortInUseError(OSError):
-    """画面用のポートが、ほかのプログラム(たいていは、もう動いている brainpuppet)に使われている"""
+    """The web/WebSocket port is already in use (usually brainpuppet is already running).
+
+    画面用のポートが、ほかのプログラム(たいていは、もう動いている brainpuppet)に使われている"""
     def __init__(self, port: int):
         self.port = port
         super().__init__(f"ポート {port} はもう使われています。brainpuppet(ランチャーやほかのプログラム)がもう動いていませんか? "
-                         f"それを閉じてからやり直すか、--port {port + 1}(Python なら port={port + 1})のように別の番号を指定してください。")
+                         f"それを閉じてからやり直すか、--port {port + 1}(Python なら port={port + 1})のように別の番号を指定してください。"
+                         f" / Port {port} is already in use (is brainpuppet or its launcher already running?). "
+                         f"Close it, or use another port: --port {port + 1} (in Python: port={port + 1}).")
 
 
 class Hub:
+    """Low-level core: reads a Source, computes values and cues, serves the web page and WebSocket.
+
+        hub = bp.Hub(bp.open_source("dummy"), open_browser=False)
+        @hub.on("blink")
+        def _(ev): print(ev)          # ev = {"type": "event", "name": "blink", "t": ..., "source": ...}
+        hub.run()                     # blocks; hub.run(duration=10) stops after 10 s
+
+    hub.values is a dict of current values ("focus", "relax", "fist_left", ...).
+    Most programs should use bp.App instead, which wraps this.
+
+    Python 側の中心。ふつうは bp.App を使ってください。
+    """
+
     def __init__(self, source: Source, port: int = 8765, host: str = "127.0.0.1", rate: float = 30.0,
                  open_browser: bool = True, page: str = "", user_dir: str | None = None,
                  calibration_file: str | None = None, custom_file: str | None = "custom_cues.json",
-                 verbose: bool = True, osc_in: int | tuple | None = None):
-        """osc_in: 外から OSC で合図を受け取るポート(例 9100)。別の PC からも受けるなら ("0.0.0.0", 9100)。"""
+                 verbose: bool = True, osc_in: int | tuple | None = None) -> None:
+        """source: where the signal comes from (bp.open_source("dummy") etc.). port/host: web page and WebSocket.
+        rate: updates per second. open_browser: open the page on start. page: which page to open.
+        user_dir: a folder served at /user/. calibration_file / custom_file: where calibration and taught cues are kept.
+        verbose: print status lines. osc_in: port for cues sent in over OSC (e.g. 9100).
+
+        osc_in: 外から OSC で合図を受け取るポート(例 9100)。別の PC からも受けるなら ("0.0.0.0", 9100)。"""
         self.source = source
         self.osc_in = (("127.0.0.1", osc_in) if isinstance(osc_in, int) else tuple(osc_in)) if osc_in else None
         self._osc_transport = None
@@ -158,14 +180,18 @@ class Hub:
 
     # ------------------------------------------------------------ 公開 API
     def on(self, name: str = "*", fn: Callable | None = None):
-        """合図を Python で受け取る。@hub.on("blink") のようにデコレーターでも使える。"""
+        """Call fn(event_dict) when the cue `name` fires ("*" = every cue). Works as a decorator too.
+
+        合図を Python で受け取る。@hub.on("blink") のようにデコレーターでも使える。"""
         def deco(f):
             self._listeners.setdefault(name, []).append(f)
             return f
         return deco(fn) if fn else deco
 
-    async def emit(self, name: str, source: str = "detector", **data):
-        """合図を発生させる(ブラウザと Python の両方に届く)。"""
+    async def emit(self, name: str, source: str = "detector", **data) -> None:
+        """Fire a cue (delivered to Python listeners and to every WebSocket client).
+
+        合図を発生させる(ブラウザと Python の両方に届く)。"""
         ev = {"type": "event", "name": name, "t": round(time.monotonic(), 3), "source": source, **data}
         self.events_log.append(ev)
         self.events_log = self.events_log[-200:]
@@ -179,8 +205,10 @@ class Hub:
         await self.broadcast(ev)
 
     # ------------------------------------------------------------ 外から届く合図(将来の BCI、別のアプリ)
-    async def external_cue(self, name, confidence=None, source: str = "external", **data) -> bool:
-        """外から届いた合図を、内蔵の合図と同じように流す。名前が正しくなければ無視して False。
+    async def external_cue(self, name: str, confidence: float | None = None, source: str = "external", **data) -> bool:
+        """Inject a cue from another program. Returns False if the name is invalid or a built-in cue name.
+
+        外から届いた合図を、内蔵の合図と同じように流す。名前が正しくなければ無視して False。
 
         confidence(0〜1)は正確性(その合図がどのくらい正しいか)。ルールの "min_confidence" で足りないものを無視できる。
         """
@@ -199,8 +227,10 @@ class Hub:
         await self.emit(name, source=str(source)[:32], **{k: v for k, v in data.items() if k not in ("type", "name", "t")})
         return True
 
-    def external_value(self, name, value) -> bool:
-        """外から値を送る(hub.values に入り、ブラウザにも届く)。内蔵の値(focus など)は上書きしない。"""
+    def external_value(self, name: str, value: float) -> bool:
+        """Set a custom continuous value (shows up in hub.values). Built-in values cannot be overwritten.
+
+        外から値を送る(hub.values に入り、ブラウザにも届く)。内蔵の値(focus など)は上書きしない。"""
         if not _valid_name(name) or name in RESERVED_VALUES:
             return False
         try:
@@ -425,7 +455,8 @@ class Hub:
                            if getattr(d, "thr_value", None) is not None},
         })
 
-    async def run_async(self, duration: float | None = None, calibrate: bool = False):
+    async def run_async(self, duration: float | None = None, calibrate: bool = False) -> None:
+        """Async version of run(). Raises PortInUseError if the port is taken. run() の async 版。"""
         try:
             await self.server.start()
         except OSError as e:
@@ -482,10 +513,14 @@ class Hub:
                 self._osc_transport.close()
             await self.server.stop()
 
-    def stop(self):
+    def stop(self) -> None:
+        """Ask the running loop to finish. 動いているループを止める。"""
         self._stop = True
 
-    def run(self, duration: float | None = None, calibrate: bool = False):
+    def run(self, duration: float | None = None, calibrate: bool = False) -> None:
+        """Start and block until Ctrl+C (or for `duration` seconds). calibrate=True runs calibration first.
+
+        動かす(Ctrl+C で止める)。"""
         try:
             asyncio.run(self.run_async(duration, calibrate))
         except KeyboardInterrupt:
