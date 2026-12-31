@@ -16,6 +16,8 @@ The library does all the signal processing; you just **bind cues to reactions**.
 > brainpuppet works with EEG **and** EMG (eye blinks, jaw clenches, head tilt, fist clenches, focus/relax levels).
 > It does not read thoughts, and it is **not a medical device**. It is for games, streaming, art and hobby projects.
 
+> **AI coding assistants:** a compact, verified API summary is in [llms.txt](https://github.com/ut181749ut/brainpuppet/blob/main/llms.txt) / [docs/api.md](https://github.com/ut181749ut/brainpuppet/blob/main/docs/api.md).
+
 ## Try it in one minute (no device needed)
 
 ```bash
@@ -104,7 +106,7 @@ The same rule format drives hardware (servos/LEDs over serial or OSC): `brainpup
 
 - **Send cues only** — any program can send cues such as `jump` (with a confidence of 0–1) over OSC (`/bp/cue name [confidence]`, port 9100) or WebSocket (`{"cmd": "cue", "name": "jump", "confidence": 0.85}`).
   Rules can ignore uncertain cues with `"min_confidence": 0.7`. This is how a future thought-decoding BCI can plug in.
-  → [docs/external_cues.md](docs/external_cues.md) (Japanese), example `examples/send_cues.py`
+  → [docs/external_cues.md]((https://github.com/ut181749ut/brainpuppet/blob/main/docs/external_cues.md) (Japanese), example `examples/send_cues.py`
 
   ```python
   from brainpuppet.remote import CueSender
@@ -112,12 +114,12 @@ The same rule format drives hardware (servos/LEDs over serial or OSC): `brainpup
   ```
 
 - **Stream raw signals** — subclass `brainpuppet.Source`, return new samples from `read()`, and you get cue detection, calibration, fit checks and recording for free.
-  `brainpuppet run --board py:my_device:MyDevice` → [docs/adding_devices.md](docs/adding_devices.md), example `examples/my_device.py`
+  `brainpuppet run --board py:my_device:MyDevice` → [docs/adding_devices.md]((https://github.com/ut181749ut/brainpuppet/blob/main/docs/adding_devices.md), example `examples/my_device.py`
 
 - **LSL** — use any Lab Streaming Layer stream as input: `brainpuppet run --board lsl:type=EEG` (needs `pip install pylsl`).
   String markers become external cues with `--lsl-markers type=Markers`.
 - **VRChat** — drive your VRChat avatar over OSC (jump, walk, turn, chatbox, avatar parameters such as `BP_Focus`).
-  In the launcher: Play → "VRChat に送る". → [docs/vrchat.md](docs/vrchat.md) (Japanese)
+  In the launcher: Play → "VRChat に送る". → [docs/vrchat.md]((https://github.com/ut181749ut/brainpuppet/blob/main/docs/vrchat.md) (Japanese)
 
 ## Status
 

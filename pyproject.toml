@@ -6,15 +6,16 @@ build-backend = "setuptools.build_meta"
 name = "brainpuppet"
 version = "0.8.13"
 authors = [{ name = "ut181749ut" }]
-description = "脳波と筋電で、ゲーム・3D キャラ・VRChat・ロボットを動かす Python ライブラリ"
-readme = "README.md"
+description = "Drive games, VTuber/VRChat avatars, Unity, Scratch and robots with EEG and EMG (brainwave and muscle) signals. 脳波と筋電で動かす Python ライブラリ"
+readme = "README.en.md"
 requires-python = ">=3.9"
 license = { text = "Apache-2.0" }
-keywords = ["EEG", "EMG", "BCI", "VRChat", "OSC", "Arduino", "three.js", "game", "brainflow", "脳波", "筋電"]
+keywords = ["EEG", "EMG", "BCI", "brain-computer interface", "electromyography", "biosignal", "gesture", "VTuber", "VTube Studio", "VRChat", "OSC", "Unity", "Scratch", "TurboWarp", "Arduino", "Muse", "OpenBCI", "brainflow", "LSL", "three.js", "game", "脳波", "筋電"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: Apache Software License",
+    "Natural Language :: English",
     "Natural Language :: Japanese",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
@@ -26,6 +27,7 @@ dependencies = ["numpy>=1.21", "pyserial>=3.5"]
 [project.urls]
 Homepage = "https://github.com/ut181749ut/brainpuppet"
 Issues = "https://github.com/ut181749ut/brainpuppet/issues"
+Documentation = "https://github.com/ut181749ut/brainpuppet/blob/main/docs/api.md"
 
 [project.optional-dependencies]
 devices = ["brainflow>=5", "pyserial>=3.5"]

@@ -17,6 +17,8 @@ English: [README.en.md](https://github.com/ut181749ut/brainpuppet/blob/main/READ
 
 紹介記事(Zenn):[腕に力を入れるとパンチが出る。脳波と筋電でキャラを動かす Python ライブラリを作った](https://zenn.dev/saihu/articles/5b94f97b8c9aeb)
 
+> **AI にコードを書かせるとき:** 使い方を短くまとめた [llms.txt](https://github.com/ut181749ut/brainpuppet/blob/main/llms.txt)(英語)を読ませると、正しい書き方になります。
+
 ## 1 分で試す(機材なしで動きます)
 
 ```bash

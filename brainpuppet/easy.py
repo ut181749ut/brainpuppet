@@ -37,6 +37,18 @@ def _find_device():
 
 
 class App:
+    """The simplest way to use brainpuppet: EEG/EMG cues -> your Python functions.
+
+        app = bp.App()                 # device="auto" | "dummy" | "arduino:COM5" | "MUSE_2_BOARD" ...
+        @app.on("fist_left")           # built-in cues: fist_left, fist_right, blink, clench, tilt_left ...
+        def jab(): ...
+        app.value("focus")             # current value, usually 0..1
+        app.teach("uppercut")          # user-taught cue (records examples on first run)
+        app.run()                      # blocks; run(seconds=30) to stop after 30 s
+
+    いちばん簡単な使い方。くわしくは docs/api.md。
+    """
+
     def __init__(self, device: str = "auto", port: int = 8765, browser: bool = False):
         """device: "auto"(Arduino を探す)/ "dummy" / "arduino:COM5" / "MUSE_2_BOARD" など。"""
         from .launcher import HOME, make_source
@@ -63,7 +75,9 @@ class App:
 
     # ---- 合図を受け取る ----
     def on(self, name: str):
-        """@app.on("fist_left") のように使う。関数の引数はあってもなくてもよい(あれば合図の中身が届く)。"""
+        """Decorator: call fn when the cue fires. fn may take the event dict or no argument.
+
+        @app.on("fist_left") のように使う。関数の引数はあってもなくてもよい(あれば合図の中身が届く)。"""
         def deco(fn):
             takes = len(inspect.signature(fn).parameters) > 0
             self.hub.on(name, (lambda ev: fn(ev)) if takes else (lambda ev: fn()))
@@ -71,12 +85,16 @@ class App:
         return deco
 
     def value(self, name: str) -> float:
-        """今の値(0〜1)。例: app.value("fist_left") で握る強さ、app.value("focus") で集中度。"""
+        """Current continuous value (usually 0..1), e.g. "focus", "relax", "fist_left".
+
+        今の値(0〜1)。例: app.value("fist_left") で握る強さ、app.value("focus") で集中度。"""
         return float(self.hub.values.get(name, 0.0))
 
     # ---- 自分の合図 ----
     def teach(self, name: str, reps: int = 8, again: bool = False):
-        """自分の合図を覚えさせる。もう覚えていれば何もしない(again=True でやり直す)。run() の最初に行う。"""
+        """Teach a custom cue by example (done at the start of run(); skipped if already learned).
+
+        自分の合図を覚えさせる。もう覚えていれば何もしない(again=True でやり直す)。run() の最初に行う。"""
         self._teach.append((name, reps, again))
         return self
 
@@ -85,6 +103,7 @@ class App:
 
     # ---- 動かす ----
     def run(self, seconds: float | None = None):
+        """Start and block until Ctrl+C (or for `seconds`). 動かす(Ctrl+C で止める)。"""
         try:
             asyncio.run(self._main(seconds))
         except KeyboardInterrupt:
